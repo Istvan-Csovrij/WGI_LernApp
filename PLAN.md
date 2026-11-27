@@ -2,14 +2,18 @@
 
 **Live-App:** https://istvan-csovrij.github.io/WGI_LernApp/  
 **GitHub-Repository:** https://github.com/Istvan-Csovrij/WGI_LernApp  
-**Aktuelle Version:** `v9` (Stand: 27.11.2026)  
+**Aktuelle Version:** `v10` (Stand: 27.11.2026)  
 **Zielgruppe:** Klasse 12 (J1), Wirtschaftsgymnasium – Profil Internationale Wirtschaft (WGI), Baden-Württemberg
 
 ---
 
 ## Zuletzt aktualisiert / hinzugefügt (Changelog)
 
-### `v9` – 27.11.2026 (Aktuell)
+### `v10` – 27.11.2026 (Aktuell)
+- **FIX (Vorlesen stoppen):** Sprachausgabe in `js/speech.js` auf eine sichere, abbrechbare Satz-für-Satz-Steuerung (inkl. Chrome/Windows-Cancel-Fix) umgestellt + global sichtbarer roter **`⏹️ Stopp`-Button** direkt in der oberen Leiste, sobald vorgelesen wird (plus Klick auf einen Satzbaustein schaltet das Vorlesen ebenfalls wieder aus).
+- **FIX (Restliche Multiple-Choice-Texte bereinigt):** Letzte verbliebene MC-Formulierungen („Eliminate distractors A/C/D“, „options with extreme absolutes“) in `data/wgi.js` entfernt und die Selbstcheck-Beschriftung in `js/engine.js` klar als eigene Bewertungs-Checkliste markiert.
+
+### `v9` – 27.11.2026
 - **NEU:** **📸 Arbeitsblatt-Foto / Text → Offene Aufgaben-Generator** direkt in der App (Button auf der Startseite und oben in jedem Fach):
   - **Kein eigenes Prompt-Schreiben nötig!** Foto direkt von Handy-Kamera/iPad-Galerie hochladen (automatische Bildkomprimierung im Browser) oder Text einfügen → Fach, Schwierigkeit & Anzahl (2–4) wählen → Gemini erstellt sofort passende **offene Klausuraufgaben** inkl. 4-Stufen-Lösung & Checkliste (bei WGI automatisch **100 % C1/C1+ Englisch + deutscher Umschalt-Hilfe**).
   - **Manueller Modus (ohne KI / ohne API-Key):** Eigene Aufgaben auch komplett manuell anlegbar.
@@ -59,7 +63,9 @@
 ---
 
 ## Nächste Schritte / Roadmap (Heute Abend & danach)
-- [ ] Echte geschriebene Klausuren, Arbeitsblätter & Hefte aus dem Unterricht einpflegen (genau auf ihre aktuellen Schwachstellen abgestimmt).
-- [ ] Weitere WGI-C1-Übungen zu ihren konkret behandelten BPE-Themen und Textsorten ergänzen.
+- [ ] **Heute Abend (Priorität 1):** Echte geschriebene Klassenarbeiten, Arbeitsblätter & Hefte sichten (exakten Umfang, Punkteverteilung, Operatoren & Aufgabenstil analysieren).
+- [ ] **Eigener Bereich „📝 Klassenarbeiten / Probe-Klausuren“ in jedem Fach:** Erst nach Sichtung der echten Arbeiten aufbauen – inkl. realistischem Umfang (Teilaufgaben a/b/c, Punkte-Schlüssel, optionaler Klausur-Timer & ausführliche Musterlösung).
+- [ ] **Regelmäßiger Update-Rhythmus (ca. 2× pro Woche oder bei neuem Schulstoff):** Neue Arbeitsblätter/Themen handgeprüft einpflegen, C1-Fallen gezielt nachschärfen und per GitHub Pages aktualisieren.
+- [ ] Weitere WGI-C1-Übungen zu den konkret behandelten BPE-Themen und Textsorten ergänzen.
 - [ ] Bei Bedarf weitere Fächer als neue Kacheln ergänzen (z. B. Englisch, Deutsch, GGK/Geschichte, 2. Fremdsprache).
 - [ ] Optional: Lern-Timer (z. B. 20 / 35 / 45 Min. Fokus-Timer) direkt im Lernplan einbauen.

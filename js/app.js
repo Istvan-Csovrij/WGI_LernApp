@@ -1166,6 +1166,16 @@
       showToast(`Vorlese-Tempo: ${next.name} (${next.label})`);
     });
 
+    const btnStopSpeechTop = document.getElementById('btnStopSpeechTop');
+    if (btnStopSpeechTop) {
+      btnStopSpeechTop.addEventListener('click', () => window.WGISpeech.stop());
+      if (window.WGISpeech.onSpeakingChange) {
+        window.WGISpeech.onSpeakingChange((speaking) => {
+          btnStopSpeechTop.classList.toggle('hidden', !speaking);
+        });
+      }
+    }
+
     document.getElementById('btnTheme').addEventListener('click', () => {
       const cur = window.WGIStorage.getState().theme;
       window.WGIStorage.update({ theme: cur === 'dark' ? 'light' : 'dark' });

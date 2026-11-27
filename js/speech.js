@@ -11,7 +11,22 @@
 
   let voices = [];
   let activeRecognition = null;
-  let speakingQueueTimer = null;
+  let speakSessionId = 0;
+  let isCurrentlySpeaking = false;
+  let speakingListeners = [];
+
+  function setSpeakingState(flag) {
+    if (isCurrentlySpeaking === flag) return;
+    isCurrentlySpeaking = flag;
+    speakingListeners.forEach((fn) => {
+      try { fn(flag); } catch (e) {}
+    });
+  }
+
+  function onSpeakingChange(fn) {
+    speakingListeners.push(fn);
+    fn(isCurrentlySpeaking);
+  }
 
   function loadVoices() {
     if (!('speechSynthesis' in window)) return [];
@@ -66,12 +81,16 @@
   }
 
   function stop() {
-    if (speakingQueueTimer) {
-      clearTimeout(speakingQueueTimer);
-      speakingQueueTimer = null;
-    }
+    speakSessionId++;
+    setSpeakingState(false);
     if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
+      try {
+        window.speechSynthesis.pause();
+        window.speechSynthesis.cancel();
+        setTimeout(() => {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }, 60);
+      } catch (e) {}
     }
   }
 
@@ -83,19 +102,44 @@
     const chunks = splitIntoChunks(text);
     if (!chunks.length) return { ok: false };
 
+    const mySession = ++speakSessionId;
     const rate = customRate || getPreset().rate;
     const langPrefix = lang.slice(0, 2).toLowerCase();
     const chosenVoice = pickVoice(langPrefix);
+    let idx = 0;
 
-    chunks.forEach((chunk) => {
-      const u = new SpeechSynthesisUtterance(chunk);
+    setSpeakingState(true);
+
+    function speakNext() {
+      if (mySession !== speakSessionId) {
+        setSpeakingState(false);
+        return;
+      }
+      if (idx >= chunks.length) {
+        setSpeakingState(false);
+        return;
+      }
+      const u = new SpeechSynthesisUtterance(chunks[idx++]);
       u.lang = chosenVoice ? chosenVoice.lang : lang;
       if (chosenVoice) u.voice = chosenVoice;
       u.rate = rate;
       u.pitch = 1.0;
-      window.speechSynthesis.speak(u);
-    });
+      u.onend = () => {
+        if (mySession === speakSessionId) speakNext();
+      };
+      u.onerror = () => {
+        if (mySession === speakSessionId) setSpeakingState(false);
+      };
+      try {
+        window.speechSynthesis.resume();
+        window.speechSynthesis.speak(u);
+      } catch (e) {
+        setSpeakingState(false);
+      }
+    }
 
+    // Slight delay after cancel() prevents Chrome/Edge Windows speech queue bug
+    setTimeout(speakNext, 80);
     return { ok: true };
   }
 
@@ -406,6 +450,8 @@ Antworte AUSSCHLIESSLICH als gültiges JSON-Objekt mit diesem exakten Schema:
     cyclePreset,
     speak,
     stop,
+    isSpeaking: () => isCurrentlySpeaking,
+    onSpeakingChange,
     isSpeechRecognitionSupported,
     startListening,
     stopListening,

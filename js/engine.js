@@ -290,7 +290,11 @@
                   ? `
                     <div class="checklist-box">
                       <strong style="font-size:0.84rem; color:var(--text-muted); margin-top:6px;">
-                        ${enUI ? 'Exam Grading Self-Check (Key Criteria):' : 'Punkte-Selbstcheck (Was in der Klausur zählt):'}
+                        ${
+                          enUI
+                            ? 'Self-Check (Tick off what you included in your own written answer):'
+                            : 'Punkte-Selbstcheck (Hake ab, was du in deiner eigenen Antwort hattest):'
+                        }
                       </strong>
                       ${solChecklist
                         .map(
@@ -513,7 +517,15 @@
         chip.addEventListener('click', () => {
           const idx = Number(chip.getAttribute('data-useful-idx'));
           const phrase = task.solution.usefulPhrases[idx];
-          if (phrase) window.WGISpeech.speak(phrase, isEnglishTask ? 'en-GB' : 'de-DE');
+          if (!phrase) return;
+          if (window.WGISpeech.isSpeaking && window.WGISpeech.isSpeaking() && chip.dataset.playing === '1') {
+            window.WGISpeech.stop();
+            chip.dataset.playing = '0';
+          } else {
+            container.querySelectorAll('.phrase-chip').forEach((c) => { c.dataset.playing = '0'; });
+            chip.dataset.playing = '1';
+            window.WGISpeech.speak(phrase, isEnglishTask ? 'en-GB' : 'de-DE');
+          }
         });
       });
 

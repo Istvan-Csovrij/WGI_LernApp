@@ -400,14 +400,14 @@ window.WGIData.tasksBySubject.wgi = [
         'Grund 2 erklärt: Verdrängung lokaler Kleinbetriebe auf Kosten der Marktvielfalt'
       ],
       steps: [
-        'Recognize the "Although A, B" pattern: A (creating jobs) is only the concession; B ("long-term benefit is often overestimated") is the author’s main claim.',
-        'Sentence 2 proves B with two parallel effects: (1) profit outflow ("repatriated") and (2) crowding out of local SMEs ("struggle to survive").',
-        'Eliminate distractors: A contradicts sentence 1; C and D invent claims absent from the text.'
+        'Recognize the "Although X, Y" pattern: X (creating jobs) is only the concession; Y ("long-term benefit is often overestimated") is the author’s main claim.',
+        'Sentence 2 proves Y with two parallel effects: (1) profit outflow ("repatriated") and (2) crowding out of local SMEs ("struggle to survive").',
+        'Structure your written analysis cleanly: briefly acknowledge the job-creation concession first, then explain both structural drawbacks in your own words.'
       ],
       stepsDe: [
-        'Satzbau „Although A, B“ erkennen: A (Jobs) ist nur Zugeständnis, B ist die Hauptthese!',
-        'Satz 2 begründet B mit zwei parallelen Effekten: Gewinnabfluss + Verdrängung lokaler Betriebe.',
-        'Fallen ausschließen: A widerspricht Satz 1; C und D sind frei erfunden.'
+        'Satzbau „Although X, Y“ erkennen: X (Jobs) ist nur das Zugeständnis, Y ist die eigentliche Hauptthese!',
+        'Satz 2 begründet Y mit zwei parallelen Effekten: Gewinnabfluss + Verdrängung lokaler Betriebe.',
+        'Eigene Antwort sauber gliedern: erst kurz den Job-Vorteil einräumen, dann beide Nachteile im Zusammenhang erklären.'
       ],
       contextAnalysis: 'Whenever a C1 sentence starts with "Although / While / Even though", the author’s REAL argument almost always sits AFTER the comma. Skimming only the opening clause flips the entire meaning.',
       contextAnalysisDe: 'Sobald ein Satz mit „Although / While“ beginnt, steht die eigentliche Aussage fast immer erst NACH dem Komma!',
@@ -416,8 +416,8 @@ window.WGIData.tasksBySubject.wgi = [
         'Local SMEs are crowded out at the expense of market diversity.',
         'Consequently, the host country may become economically dependent on foreign corporations.'
       ],
-      examTrap: 'Many students spot "creates thousands of jobs" and pick a purely positive summary. Rule: after "Although…", the real twist always follows the comma.',
-      examTrapDe: 'Lass dich von „creates thousands of jobs“ nicht blenden – nach „Although…“ kommt immer das „Aber“!'
+      examTrap: 'Many students spot "creates thousands of jobs" and write a purely positive summary. Rule: after "Although…", the real critical point always follows the comma.',
+      examTrapDe: 'Lass dich von „creates thousands of jobs“ nicht blenden – nach „Although…“ kommt immer das kritische „Aber“!'
     }
   },
   {
@@ -1076,14 +1076,14 @@ window.WGIData.tasksBySubject.wgi = [
       steps: [
         'Spot C1 distancing cues immediately: "Ostensibly" and "widely touted as" tell you the praise in sentence 1 is NOT the author’s verdict.',
         'Follow "Notwithstanding" in sentence 2 to locate the author’s real thesis.',
-        'Unpack the -ing participles ("burdening…", "prompting…") to list all parallel consequences.',
-        'Reject extreme distractors (A, C): C1 academic prose almost always distinguishes noble goals from flawed execution.'
+        'Unpack the -ing participles ("burdening…", "prompting…") to explain all three parallel consequences clearly.',
+        'Avoid extreme generalizations in your own answer: C1 academic prose distinguishes noble goals from flawed real-world execution.'
       ],
       stepsDe: [
         'C1-Distanzmarker („Ostensibly“, „widely touted as“) zeigen sofort: Gleich folgt Kritik!',
         'Satz 2 nach „Notwithstanding“ liefert die eigentliche Autorenthese.',
-        'Die -ing-Partizipien („burdening“, „prompting“) nennen die parallelen Folgen.',
-        'Extreme Antworten (A, C) aussortieren.'
+        'Die -ing-Partizipien („burdening“, „prompting“) nennen die drei parallelen Folgen.',
+        'In der eigenen Antwort differenziert bleiben: gute Absicht anerkennen, aber Umsetzungsfehler klar benennen.'
       ],
       contextAnalysis: 'Classic Economist / FT style: a single 49-word sentence packs three distinct effects! Quick decoding trick: circle every -ing participle ("burdening", "prompting", "investing")—each introduces one branch of the argument.',
       contextAnalysisDe: 'In einem 49-Wort-Satz stecken 3 Wirkungen! Trick: Suche die -ing-Verben („burdening“, „prompting“, „investing“) – jedes leitet eine Teilfolge ein.',
@@ -1092,8 +1092,8 @@ window.WGIData.tasksBySubject.wgi = [
         'Notwithstanding their noble objectives, excessive reporting obligations disproportionately burden SMEs.',
         'Rather than withdrawing from vulnerable regions, MNCs should be incentivized to foster local improvements.'
       ],
-      examTrap: 'In C1 reading comprehension, options with extreme absolutes ("unreservedly", "ignore altogether", "always") are almost always wrong.',
-      examTrapDe: 'Antworten mit Extremen („uneingeschränkt“, „komplett ignorieren“) sind in C1-Aufgaben fast immer falsch!'
+      examTrap: 'Do not write an extreme one-sided summary ("the author rejects human rights" or "the author praises the law"). Always reflect the author’s nuanced skepticism.',
+      examTrapDe: 'Schreibe keine einseitige Zusammenfassung („der Autor lobt das Gesetz“ oder „lehnt Menschenrechte ab“), sondern triff exakt die differenzierte Skepsis!'
     }
   },
   {
