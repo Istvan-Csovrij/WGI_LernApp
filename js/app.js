@@ -804,11 +804,14 @@
           </section>
 
           <section class="info-card">
-            <h3>📲 Privater Stand & Geräte-Wechsel</h3>
+            <h3>☁️ Automatischer Geräte-Sync (Handy · iPad · PC)</h3>
             <p class="muted-text" style="margin-bottom:10px;">
-              Deine Einstellungen & Pläne bleiben <strong>100 % privat</strong> auf deinem Gerät (niemand sonst sieht sie). Um genau deinen Stand auf Handy, iPad oder Laptop weiterzunutzen, kopiere einfach deinen persönlichen Sync-Link:
+              Mit deinem persönlichen <strong>Sync-Code (1× pro Gerät)</strong> bleiben Lernplan, Klausuren und Fortschritt überall automatisch auf demselben Stand – komplett privat!
             </p>
-            <button class="btn btn-secondary btn-sm" id="btnCopySyncLinkCard">🔗 Persönlichen Sync-Link kopieren</button>
+            <div class="form-row-inline">
+              <button class="btn btn-primary btn-sm" id="btnOpenCloudFromPlan">☁️ Cloud-Sync einrichten / prüfen</button>
+              <button class="btn btn-ghost btn-sm" id="btnCopySyncLinkCard">🔗 Einmal-Sync-Link</button>
+            </div>
           </section>
 
           <section class="info-card">
@@ -871,6 +874,12 @@
 
     document.getElementById('btnCopySyncLink').addEventListener('click', handleCopySyncLink);
     document.getElementById('btnCopySyncLinkCard').addEventListener('click', handleCopySyncLink);
+    const btnOpenCloudPlan = document.getElementById('btnOpenCloudFromPlan');
+    if (btnOpenCloudPlan) {
+      btnOpenCloudPlan.addEventListener('click', () => {
+        if (window.WGIApp && window.WGIApp.openCloudModal) window.WGIApp.openCloudModal();
+      });
+    }
 
     mainEl.querySelectorAll('[data-plan-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1228,7 +1237,126 @@
       }
     });
 
+    // Cloud Sync Modal (1-Time Personal Code per Device)
+    const cloudModal = document.getElementById('cloudModal');
+    const cloudCodeInput = document.getElementById('cloudCodeInput');
+    const cloudDbUrlInput = document.getElementById('cloudDbUrlInput');
+    const cloudDbUrlRow = document.getElementById('cloudDbUrlRow');
+    const cloudStatusText = document.getElementById('cloudModalStatusText');
+    const cloudSubText = document.getElementById('cloudModalSubText');
+    const cloudFormError = document.getElementById('cloudFormError');
+    const btnCloudSyncNow = document.getElementById('btnCloudSyncNow');
+    const btnCloudDisconnect = document.getElementById('btnCloudDisconnect');
+    const cloudDot = document.getElementById('cloudSyncDot');
+    const cloudLabel = document.getElementById('cloudSyncLabel');
+
+    function refreshCloudModalUI() {
+      if (!window.WGICloud) return;
+      const st = window.WGICloud.getStatus();
+      const connected = window.WGICloud.isConnected();
+      const hasDefaultUrl = Boolean(window.WGICloud.DEFAULT_FIREBASE_DB_URL);
+
+      cloudDbUrlRow.classList.toggle('hidden', hasDefaultUrl);
+      if (!hasDefaultUrl) {
+        cloudDbUrlInput.value = window.WGICloud.getDbUrl();
+      }
+      btnCloudSyncNow.classList.toggle('hidden', !connected);
+      btnCloudDisconnect.classList.toggle('hidden', !connected);
+
+      if (connected) {
+        cloudStatusText.textContent = '✅ Cloud-Sync auf diesem Gerät aktiv';
+        const timeStr = st.lastSyncedAt
+          ? new Date(st.lastSyncedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+          : 'gerade eben';
+        cloudSubText.textContent = `Status: ${st.message} · Letzter Abgleich: ${timeStr}`;
+      } else if (!window.WGICloud.isConfigured()) {
+        cloudStatusText.textContent = '⚙️ Einmalige Firebase-Verbindung ausstehend';
+        cloudSubText.textContent = 'Trage einmalig die kostenlose Firebase Realtime-Database-URL und deinen persönlichen Code ein.';
+      } else {
+        cloudStatusText.textContent = '🔒 Bereit zur Verbindung';
+        cloudSubText.textContent = 'Gib deinen persönlichen Code einmalig ein – ab dann synchronisiert dieses Gerät automatisch.';
+      }
+    }
+
+    function openCloudModal() {
+      cloudFormError.textContent = '';
+      cloudCodeInput.value = '';
+      refreshCloudModalUI();
+      cloudModal.classList.remove('hidden');
+    }
+
+    document.getElementById('btnCloudSync').addEventListener('click', openCloudModal);
+    document.getElementById('btnCloseCloudModal').addEventListener('click', () => cloudModal.classList.add('hidden'));
+    cloudModal.addEventListener('click', (e) => {
+      if (e.target === cloudModal) cloudModal.classList.add('hidden');
+    });
+
+    document.getElementById('cloudConnectForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      cloudFormError.textContent = '';
+      const code = cloudCodeInput.value.trim();
+      const dbUrl = cloudDbUrlInput ? cloudDbUrlInput.value.trim() : '';
+      try {
+        await window.WGICloud.connectWithCode(code, dbUrl || undefined);
+        cloudCodeInput.value = '';
+        refreshCloudModalUI();
+        syncGlobalControls();
+        render();
+        showToast('☁️ Cloud-Sync verbunden! Dieses Gerät gleicht ab sofort automatisch ab.');
+      } catch (err) {
+        cloudFormError.textContent = '⚠️ ' + (err.message || 'Verbindung fehlgeschlagen.');
+      }
+    });
+
+    btnCloudSyncNow.addEventListener('click', async () => {
+      cloudFormError.textContent = '';
+      const res = await window.WGICloud.pullNow({ allowPushIfNewer: true });
+      refreshCloudModalUI();
+      if (res && res.error) {
+        cloudFormError.textContent = '⚠️ Abgleich fehlgeschlagen: ' + res.error;
+      } else {
+        syncGlobalControls();
+        render();
+        showToast('☁️ Aktueller Stand synchronisiert!');
+      }
+    });
+
+    btnCloudDisconnect.addEventListener('click', () => {
+      window.WGICloud.disconnect();
+      refreshCloudModalUI();
+      showToast('Cloud-Sync auf diesem Gerät getrennt (Daten bleiben lokal gespeichert).');
+    });
+
+    if (window.WGICloud) {
+      window.WGICloud.onStatusChange((st) => {
+        if (cloudDot) {
+          cloudDot.className = 'sync-dot ' + (st.state || '');
+        }
+        if (cloudLabel) {
+          cloudLabel.textContent =
+            st.state === 'synced'
+              ? '☁️ Sync aktiv'
+              : st.state === 'syncing'
+              ? '☁️ Speichert…'
+              : st.state === 'offline'
+              ? '☁️ Offline'
+              : '☁️ Sync';
+        }
+        if (!cloudModal.classList.contains('hidden')) {
+          refreshCloudModalUI();
+        }
+      });
+    }
+
+    document.addEventListener('wgi:cloud-updated', () => {
+      syncGlobalControls();
+      render();
+      showToast('☁️ Neuer Stand vom anderen Gerät übernommen!');
+    });
+
     document.addEventListener('wgi:voices-loaded', populateVoiceSelectors);
+
+    window.WGIApp.openCloudModal = openCloudModal;
   }
 
   function render() {
@@ -1270,5 +1398,6 @@
   checkIncomingSyncHash();
   syncGlobalControls();
   bindGlobalEvents();
+  if (window.WGICloud) window.WGICloud.init();
   render();
 })();

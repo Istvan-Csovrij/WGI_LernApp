@@ -8,7 +8,7 @@
   <title>WGI Lern-Coach · Klasse 12 (J1)</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
-  <link rel="stylesheet" href="./css/style.css?v=20261127_v6" />
+  <link rel="stylesheet" href="./css/style.css?v=20261127_v7" />
 </head>
 <body>
   <div class="app-shell">
@@ -32,6 +32,10 @@
       </div>
 
       <div class="topbar-right">
+        <button id="btnCloudSync" class="icon-pill cloud-pill" title="Automatischer Geräte-Sync (Handy, iPad & Laptop)">
+          <span id="cloudSyncDot" class="sync-dot"></span>
+          <span id="cloudSyncLabel">☁️ Sync</span>
+        </button>
         <button id="btnSpeechPreset" class="icon-pill" title="Vorlese-Geschwindigkeit umschalten">
           <span>🔊</span>
           <span id="speechPresetLabel">0.92x</span>
@@ -48,9 +52,49 @@
 
     <!-- Bottom / Footer Info -->
     <footer class="app-footer">
-      <span>WGI Lern-Coach (J1 · v6) · Offene Klausuraufgaben & C1 Englisch</span>
+      <span>WGI Lern-Coach (J1 · v7) · Offene Klausuraufgaben, C1 Englisch & Cloud-Sync</span>
       <span id="footerStats">0 verstanden · 0 zur Wiederholung</span>
     </footer>
+  </div>
+
+  <!-- Cloud Sync Modal (1-Time Personal Code per Device) -->
+  <div id="cloudModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cloudModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="cloudModalTitle">☁️ Automatischer Geräte-Sync (Handy · iPad · PC)</h2>
+        <button id="btnCloseCloudModal" class="icon-btn" aria-label="Schließen">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted-text">
+          Gib deinen persönlichen <strong>Sync-Code nur 1× pro Gerät</strong> ein. Danach synchronisieren sich dein Lernplan, deine Klausurtermine und dein Lernfortschritt automatisch im Hintergrund – komplett privat und ohne dass andere deine Daten sehen.
+        </p>
+
+        <div id="cloudStatusBanner" class="info-card" style="padding:12px 14px; margin-bottom:14px; background:var(--surface-2);">
+          <strong id="cloudModalStatusText">Status: Prüfe…</strong>
+          <div id="cloudModalSubText" class="muted-text" style="margin:4px 0 0;"></div>
+        </div>
+
+        <form id="cloudConnectForm">
+          <div class="form-row">
+            <label for="cloudCodeInput">Persönlicher Sync-Code (mind. 4 Zeichen):</label>
+            <input type="password" id="cloudCodeInput" placeholder="z. B. deinen 4-stelligen Code" autocomplete="off" />
+          </div>
+
+          <div class="form-row" id="cloudDbUrlRow">
+            <label for="cloudDbUrlInput">Firebase Realtime-Database-URL (einmalige Einrichtung):</label>
+            <input type="url" id="cloudDbUrlInput" placeholder="https://dein-projekt-default-rtdb.europe-west1.firebasedatabase.app" autocomplete="off" />
+            <span class="muted-text" style="font-size:0.78rem; margin:2px 0 0;">Sobald die URL im Projekt hinterlegt ist, entfällt dieses Feld komplett – dann reicht nur der Code!</span>
+          </div>
+
+          <div class="form-row-inline">
+            <button type="submit" class="btn btn-primary btn-sm" id="btnCloudConnectSubmit">☁️ Verbinden & synchronisieren</button>
+            <button type="button" class="btn btn-secondary btn-sm hidden" id="btnCloudSyncNow">🔄 Jetzt abgleichen</button>
+            <button type="button" class="btn btn-ghost btn-sm hidden" id="btnCloudDisconnect">Gerät trennen</button>
+          </div>
+          <p id="cloudFormError" style="color:var(--red); font-size:0.84rem; margin:10px 0 0;"></p>
+        </form>
+      </div>
+    </div>
   </div>
 
   <!-- Settings / Backup / Optional AI Modal -->
@@ -128,18 +172,19 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <!-- Modular Data Files (New subject = 1 new file + 1 entry in subjects.js) -->
-  <script src="./data/subjects.js?v=20261127_v6"></script>
-  <script src="./data/wgi.js?v=20261127_v6"></script>
-  <script src="./data/mathe.js?v=20261127_v6"></script>
-  <script src="./data/pvm.js?v=20261127_v6"></script>
-  <script src="./data/it.js?v=20261127_v6"></script>
-  <script src="./data/bio.js?v=20261127_v6"></script>
+  <script src="./data/subjects.js?v=20261127_v7"></script>
+  <script src="./data/wgi.js?v=20261127_v7"></script>
+  <script src="./data/mathe.js?v=20261127_v7"></script>
+  <script src="./data/pvm.js?v=20261127_v7"></script>
+  <script src="./data/it.js?v=20261127_v7"></script>
+  <script src="./data/bio.js?v=20261127_v7"></script>
 
   <!-- Core App Modules -->
-  <script src="./js/storage.js?v=20261127_v6"></script>
-  <script src="./js/speech.js?v=20261127_v6"></script>
-  <script src="./js/engine.js?v=20261127_v6"></script>
-  <script src="./js/app.js?v=20261127_v6"></script>
+  <script src="./js/storage.js?v=20261127_v7"></script>
+  <script src="./js/cloud.js?v=20261127_v7"></script>
+  <script src="./js/speech.js?v=20261127_v7"></script>
+  <script src="./js/engine.js?v=20261127_v7"></script>
+  <script src="./js/app.js?v=20261127_v7"></script>
 
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

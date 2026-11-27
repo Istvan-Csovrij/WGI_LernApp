@@ -226,6 +226,18 @@ button, input, select, textarea {
   border-color: var(--border-strong);
 }
 
+.sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  display: inline-block;
+}
+
+.sync-dot.synced { background: var(--green); }
+.sync-dot.syncing { background: var(--primary); }
+.sync-dot.offline, .sync-dot.error { background: var(--amber); }
+
 /* Main Container */
 .main-container {
   width: 100%;

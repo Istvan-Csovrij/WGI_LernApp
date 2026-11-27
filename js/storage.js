@@ -213,6 +213,7 @@
 
   function createDefaultState() {
     return {
+      updatedAt: 0,
       theme: 'dark',
       level: 'all',
       wgiHelpDe: false,
@@ -222,6 +223,8 @@
       voiceEn: '',
       voiceDe: '',
       geminiApiKey: '',
+      firebaseDbUrl: '',
+      cloudProfileHash: '',
       taskStatus: {},
       planDone: {},
       exams: [
@@ -248,19 +251,43 @@
     }
   }
 
-  function save() {
+  function save(opts) {
+    const silentCloud = Boolean(opts && opts.silentCloud);
+    if (!silentCloud) {
+      state.updatedAt = Date.now();
+    }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) {}
+    if (!silentCloud && window.WGICloud && window.WGICloud.schedulePush) {
+      window.WGICloud.schedulePush();
+    }
   }
 
   function getState() {
     return state;
   }
 
-  function update(partial) {
+  function update(partial, opts) {
     state = Object.assign({}, state, partial);
-    save();
+    save(opts);
+    return state;
+  }
+
+  function applyCloudState(remote) {
+    if (!remote || typeof remote !== 'object') return state;
+    state = Object.assign({}, state, {
+      updatedAt: remote.updatedAt || Date.now(),
+      theme: remote.theme || state.theme,
+      level: remote.level || state.level,
+      wgiHelpDe: typeof remote.wgiHelpDe === 'boolean' ? remote.wgiHelpDe : state.wgiHelpDe,
+      planIntensity: remote.planIntensity || state.planIntensity,
+      customDays: remote.customDays && typeof remote.customDays === 'object' ? remote.customDays : {},
+      planDone: remote.planDone && typeof remote.planDone === 'object' ? remote.planDone : {},
+      exams: Array.isArray(remote.exams) ? remote.exams : state.exams,
+      taskStatus: remote.taskStatus && typeof remote.taskStatus === 'object' ? remote.taskStatus : {}
+    });
+    save({ silentCloud: true });
     return state;
   }
 
@@ -511,6 +538,7 @@
   window.WGIStorage = {
     getState,
     update,
+    applyCloudState,
     getTaskEntry,
     setTaskStatus,
     toggleBookmark,
