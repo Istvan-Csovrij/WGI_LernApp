@@ -68,6 +68,7 @@
     return {
       theme: 'dark',
       level: 'all',
+      wgiHelpDe: false, // Default: International Business runs 100% in English; toggleable to German help
       speechPresetIndex: 1,
       voiceEn: '',
       voiceDe: '',

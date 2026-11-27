@@ -1,11 +1,12 @@
 /* ==========================================================================
-   WGIEngine - Interactive Task Renderer, English Context-Decoder & 4-Stage Solutions
+   WGIEngine - Interactive Task Renderer, C1 English Context-Decoder & 4-Stage Solutions
+   Supports 100% English Immersion Mode for WGI with 1-Click German Support Toggle.
    ========================================================================== */
 (function () {
   const LEVEL_META = {
-    schulniveau: { label: '🟢 Schulniveau', cls: 'badge-schulniveau' },
-    schwer: { label: '🟡 Schwer (Klausur)', cls: 'badge-schwer' },
-    meister: { label: '🔴 Meister (Abitur)', cls: 'badge-meister' }
+    schulniveau: { label: '🟢 Schulniveau', labelEn: '🟢 School Level', cls: 'badge-schulniveau' },
+    schwer: { label: '🟡 Schwer (Klausur)', labelEn: '🟡 Hard (Exam)', cls: 'badge-schwer' },
+    meister: { label: '🔴 Meister (Abitur)', labelEn: '🔴 Master (C1+)', cls: 'badge-meister' }
   };
 
   function escapeHtml(str) {
@@ -17,11 +18,10 @@
       .replace(/'/g, '&#39;');
   }
 
-  // Build interactive English passage with clickable context phrases & toggleable signal highlights
+  // Build interactive passage with clickable context phrases & toggleable signal highlights
   function renderContextPassage(context) {
     let html = escapeHtml(context.passage || '');
 
-    // Preserve original index before sorting longest-first so click lookup always matches context.phrases[origIdx]
     const tokens = [];
     const indexedPhrases = (context.phrases || [])
       .map((p, origIdx) => ({ p, origIdx }))
@@ -32,11 +32,7 @@
       const regex = new RegExp(escapedTerm, 'i');
       html = html.replace(regex, (match) => {
         const token = `@@PHRASE_${origIdx}@@`;
-        tokens.push({
-          token,
-          origIdx,
-          match
-        });
+        tokens.push({ token, origIdx, match });
         return token;
       });
     });
@@ -55,13 +51,11 @@
       return signalPattern ? segment.replace(signalPattern, '<span class="ctx-signal">$1</span>') : segment;
     }
 
-    // Apply signal highlighting only to non-token text segments first
     html = html
       .split(/(@@PHRASE_\d+@@)/g)
       .map((part) => (/^@@PHRASE_\d+@@$/.test(part) ? part : applySignals(part)))
       .join('');
 
-    // Restore clickable phrase spans (with signal highlight inside if applicable)
     tokens.forEach(({ token, origIdx, match }) => {
       const inner = applySignals(match);
       const replacement = `<span class="ctx-phrase" data-phrase-idx="${origIdx}" tabindex="0" role="button">${inner}</span>`;
@@ -75,47 +69,63 @@
   }
 
   function renderTask(container, task, options) {
-    const { onStatusChange, onNext, onPrev, hasPrev, hasNext, indexLabel } = options;
+    const { onStatusChange, onNext, onPrev, hasPrev, hasNext, indexLabel, englishOnlyMode, onToggleWgiLang } = options;
     const entry = window.WGIStorage.getTaskEntry(task.id);
     const levelInfo = LEVEL_META[task.level] || LEVEL_META.schulniveau;
 
-    const isEnglishTask = Boolean(task.context && task.context.lang === 'en');
+    const isEnglishTask = Boolean(task.context && task.context.lang === 'en') || Boolean(task.bilingual);
+    // When in WGI English-only mode (default for WGI!), all UI, questions & solutions render in English.
+    // When user clicks the German help toggle, German translations/explanations are shown.
+    const enUI = Boolean(englishOnlyMode);
+    const showDeHelp = isEnglishTask && !enUI;
+
     let showSignals = false;
     let showBreakdown = false;
-    let showTranslation = false;
     let solutionVisible = false;
     let selectedOption = null;
+
+    function pick(enVal, deVal) {
+      if (enUI) return enVal || deVal || '';
+      return deVal || enVal || '';
+    }
 
     function buildHtml() {
       const statusBadge =
         entry.status === 'verstanden'
-          ? '<span class="badge badge-schulniveau">✅ Verstanden</span>'
+          ? `<span class="badge badge-schulniveau">${enUI ? '✅ Mastered' : '✅ Verstanden'}</span>`
           : entry.status === 'unsicher'
-          ? '<span class="badge badge-schwer">🟡 Wiederholen</span>'
+          ? `<span class="badge badge-schwer">${enUI ? '🟡 Review' : '🟡 Wiederholen'}</span>`
           : entry.status === 'nochmal'
-          ? '<span class="badge badge-meister">🔴 Nochmal</span>'
+          ? `<span class="badge badge-meister">${enUI ? '🔴 Practice Again' : '🔴 Nochmal'}</span>`
           : '';
+
+      const titleText = pick(task.title, task.titleDe);
+      const promptText = pick(task.prompt, task.promptDe);
 
       const contextHtml = task.context
         ? `
           <div class="context-box ${showSignals ? 'show-signals' : ''}" id="contextBox">
             <div class="context-toolbar">
-              <button class="btn btn-secondary btn-sm" id="btnReadContext">🔊 Text vorlesen</button>
-              <button class="btn btn-ghost btn-sm" id="btnStopContext">⏹️ Stopp</button>
+              <button class="btn btn-secondary btn-sm" id="btnReadContext">
+                🔊 ${enUI ? 'Read Aloud' : 'Text vorlesen'}
+              </button>
+              <button class="btn btn-ghost btn-sm" id="btnStopContext">
+                ⏹️ ${enUI ? 'Stop' : 'Stopp'}
+              </button>
               <button class="btn btn-secondary btn-sm ${showSignals ? 'active-toggle' : ''}" id="btnToggleSignals">
-                🔍 Signalwörter & Logik
+                🔍 ${enUI ? 'Signal Words & Logic' : 'Signalwörter & Logik'}
               </button>
               ${
                 task.context.sentences && task.context.sentences.length
                   ? `<button class="btn btn-secondary btn-sm ${showBreakdown ? 'active-toggle' : ''}" id="btnToggleBreakdown">
-                      🧩 Satz-für-Satz knacken
+                      🧩 ${enUI ? 'Break Down Sentences' : 'Satz-für-Satz knacken'}
                     </button>`
                   : ''
               }
               ${
-                task.context.germanSummary
-                  ? `<button class="btn btn-secondary btn-sm ${showTranslation ? 'active-toggle' : ''}" id="btnToggleTranslation">
-                      🌐 Kontext-Hilfe (DE)
+                isEnglishTask && onToggleWgiLang
+                  ? `<button class="btn btn-sm ${showDeHelp ? 'btn-warn' : 'btn-secondary'}" id="btnInlineLangToggle">
+                      ${showDeHelp ? '🇬🇧 Back to English Only' : '🇩🇪 Show German Help'}
                     </button>`
                   : ''
               }
@@ -124,24 +134,40 @@
               ${renderContextPassage(task.context)}
             </div>
             <div class="signal-legend">
-              <span>👆 Gepunktete Wendungen anklicken = Bedeutung <em>im Satz-Zusammenhang</em></span>
-              ${showSignals ? '<span>🟡 Markiert = logische Signalwörter (Gegensatz, Ursache, Folge)</span>' : ''}
+              <span>👆 ${
+                enUI
+                  ? 'Click any dotted expression for its exact meaning in context'
+                  : 'Gepunktete Wendungen anklicken = Bedeutung im Satz-Zusammenhang'
+              }</span>
+              ${
+                showSignals
+                  ? `<span>🟡 ${
+                      enUI
+                        ? 'Highlighted = logical connectors (contrast, cause, effect, stance)'
+                        : 'Markiert = logische Signalwörter (Gegensatz, Ursache, Folge)'
+                    }</span>`
+                  : ''
+              }
             </div>
             ${
               showBreakdown && task.context.sentences
                 ? `
                   <div class="breakdown-panel">
-                    <strong>🧩 Satz-für-Satz-Aufschlüsselung (Textzusammenhang verstehen):</strong>
+                    <strong>🧩 ${
+                      enUI
+                        ? 'Sentence-by-Sentence Logic Breakdown:'
+                        : 'Satz-für-Satz-Aufschlüsselung (Textzusammenhang):'
+                    }</strong>
                     ${task.context.sentences
                       .map(
                         (s, i) => `
                         <div class="breakdown-card">
                           <div class="breakdown-en">
                             <span>${i + 1}. ${escapeHtml(s.en)}</span>
-                            <button class="icon-btn-sm btn-speak-sentence" data-sent-idx="${i}" title="Satz vorlesen">🔊</button>
+                            <button class="icon-btn-sm btn-speak-sentence" data-sent-idx="${i}" title="${enUI ? 'Listen' : 'Satz vorlesen'}">🔊</button>
                           </div>
-                          <p class="breakdown-logic">🔗 <strong>Struktur / Logik:</strong> ${escapeHtml(s.logic)}</p>
-                          <p class="breakdown-de">💡 <strong>Sinn im Kontext:</strong> ${escapeHtml(s.de)}</p>
+                          <p class="breakdown-logic">🔗 <strong>${enUI ? 'Structure / Logic:' : 'Struktur / Logik:'}</strong> ${escapeHtml(pick(s.logicEn, s.logic))}</p>
+                          <p class="breakdown-de">💡 <strong>${enUI ? 'Paraphrase in Context:' : 'Sinn im Kontext:'}</strong> ${escapeHtml(pick(s.enParaphrase, s.de))}</p>
                         </div>
                       `
                       )
@@ -151,10 +177,10 @@
                 : ''
             }
             ${
-              showTranslation && task.context.germanSummary
+              showDeHelp && task.context.germanSummary
                 ? `
                   <div class="translation-box">
-                    <strong>🌐 Sinngemäßer Zusammenhang (Deutsch):</strong><br />
+                    <strong>🇩🇪 Deutsche Kontext-Hilfe (Sinngemäßer Zusammenhang):</strong><br />
                     ${escapeHtml(task.context.germanSummary)}
                   </div>
                 `
@@ -181,22 +207,24 @@
               .map((opt, idx) => {
                 let cls = 'mc-option';
                 let feedback = '';
+                const optText = pick(opt.text, opt.textDe);
+                const optWhy = pick(opt.why, opt.whyDe);
                 if (selectedOption !== null) {
                   if (idx === task.correctIndex) {
                     cls += ' correct';
-                    feedback = `<span class="option-feedback">✅ ${escapeHtml(opt.why || 'Richtige Schlussfolgerung aus dem Zusammenhang.')}</span>`;
+                    feedback = `<span class="option-feedback">✅ ${escapeHtml(optWhy || (enUI ? 'Correct conclusion from the text.' : 'Richtige Schlussfolgerung aus dem Zusammenhang.'))}</span>`;
                   } else if (idx === selectedOption) {
                     cls += ' wrong';
-                    feedback = `<span class="option-feedback">❌ ${escapeHtml(opt.why || 'Hier liegt ein typisches Missverständnis vor.')}</span>`;
-                  } else if (opt.why) {
-                    feedback = `<span class="option-feedback">ℹ️ ${escapeHtml(opt.why)}</span>`;
+                    feedback = `<span class="option-feedback">❌ ${escapeHtml(optWhy || (enUI ? 'Common misinterpretation.' : 'Typisches Missverständnis.'))}</span>`;
+                  } else if (optWhy) {
+                    feedback = `<span class="option-feedback">ℹ️ ${escapeHtml(optWhy)}</span>`;
                   }
                 }
                 return `
                   <button class="${cls}" data-opt-idx="${idx}" ${selectedOption !== null ? 'disabled' : ''}>
                     <span class="mc-option-letter">${letters[idx] || idx + 1}</span>
                     <span>
-                      <span>${escapeHtml(opt.text)}</span>
+                      <span>${escapeHtml(optText)}</span>
                       ${feedback}
                     </span>
                   </button>
@@ -207,29 +235,36 @@
           ${
             !solutionVisible
               ? `<div class="answer-actions">
-                  <button class="btn btn-secondary" id="btnRevealSolution">📖 Ausführliche Lösung & Erklärung direkt anzeigen</button>
+                  <button class="btn btn-secondary" id="btnRevealSolution">
+                    📖 ${enUI ? 'Show Detailed Solution & Explanation' : 'Ausführliche Lösung & Erklärung direkt anzeigen'}
+                  </button>
                 </div>`
               : ''
           }
         `;
       } else {
-        // Open exam / calculation / comprehension question
         interactionHtml = `
           <div class="open-answer-box">
             <textarea id="openAnswerInput" placeholder="${
-              isEnglishTask
-                ? 'Schreibe hier deine Antwort / Stichpunkte (auf Englisch oder Deutsch zum Üben)...'
+              enUI
+                ? 'Write your structured C1 answer or key bullet points in English...'
+                : isEnglishTask
+                ? 'Schreibe hier deine Antwort / Stichpunkte (auf Englisch – deutsche Hilfe ist aktiv)...'
                 : 'Notiere hier deinen Rechenweg, deine Stichpunkte oder deine Lösung...'
             }"></textarea>
             <div class="answer-actions">
               <button class="btn btn-primary" id="btnRevealSolution">
-                ${solutionVisible ? '📖 Lösung ausblenden' : '📖 Ausführliche Lösung & Checkliste anzeigen'}
+                ${
+                  solutionVisible
+                    ? enUI ? '📖 Hide Solution' : '📖 Lösung ausblenden'
+                    : enUI ? '📖 Show Detailed Solution & Checklist' : '📖 Ausführliche Lösung & Checkliste anzeigen'
+                }
               </button>
-              <button class="btn btn-secondary btn-sm" id="btnDictateAnswer" title="Antwort einsprechen">
-                🎙️ ${isEnglishTask ? 'Auf Englisch sprechen' : 'Einsprechen'}
+              <button class="btn btn-secondary btn-sm" id="btnDictateAnswer" title="${enUI ? 'Dictate answer' : 'Antwort einsprechen'}">
+                🎙️ ${enUI ? 'Speak in English' : isEnglishTask ? 'Auf Englisch sprechen' : 'Einsprechen'}
               </button>
-              <button class="btn btn-secondary btn-sm" id="btnAiEvaluate" title="Eigene Antwort von optionalem KI-Tutor prüfen lassen">
-                🤖 Antwort prüfen (KI)
+              <button class="btn btn-secondary btn-sm" id="btnAiEvaluate" title="${enUI ? 'Optional AI Tutor feedback' : 'Eigene Antwort von optionalem KI-Tutor prüfen lassen'}">
+                🤖 ${enUI ? 'Check Answer (AI)' : 'Antwort prüfen (KI)'}
               </button>
             </div>
             <div id="aiFeedbackArea"></div>
@@ -238,18 +273,26 @@
       }
 
       const sol = task.solution || {};
+      const solShort = pick(sol.shortAnswer, sol.shortAnswerDe);
+      const solChecklist = enUI ? (sol.checklist || sol.checklistDe) : (sol.checklistDe || sol.checklist);
+      const solSteps = enUI ? (sol.steps || sol.stepsDe || []) : (sol.stepsDe || sol.steps || []);
+      const solContext = pick(sol.contextAnalysis, sol.contextAnalysisDe);
+      const solTrap = pick(sol.examTrap, sol.examTrapDe);
+
       const solutionHtml = solutionVisible
         ? `
           <div class="solution-panel" id="solutionPanel">
             <div class="solution-stage stage-result">
-              <h4>✅ 1. Kernantwort / Ergebnis</h4>
-              <p style="margin:0; white-space:pre-line;">${escapeHtml(sol.shortAnswer || '')}</p>
+              <h4>✅ ${enUI ? '1. Model Answer / Key Result' : '1. Kernantwort / Ergebnis'}</h4>
+              <p style="margin:0; white-space:pre-line;">${escapeHtml(solShort)}</p>
               ${
-                sol.checklist && sol.checklist.length
+                solChecklist && solChecklist.length
                   ? `
                     <div class="checklist-box">
-                      <strong style="font-size:0.84rem; color:var(--text-muted); margin-top:6px;">Punkte-Selbstcheck (Was in der Klausur zählt):</strong>
-                      ${sol.checklist
+                      <strong style="font-size:0.84rem; color:var(--text-muted); margin-top:6px;">
+                        ${enUI ? 'Exam Grading Self-Check (Key Criteria):' : 'Punkte-Selbstcheck (Was in der Klausur zählt):'}
+                      </strong>
+                      ${solChecklist
                         .map(
                           (item) => `
                           <label class="checklist-item">
@@ -266,28 +309,30 @@
             </div>
 
             <div class="solution-stage stage-steps">
-              <h4>🧭 2. Schritt-für-Schritt-Lösungsweg</h4>
+              <h4>🧭 ${enUI ? '2. Step-by-Step Reasoning' : '2. Schritt-für-Schritt-Lösungsweg'}</h4>
               <ol class="step-list">
-                ${(sol.steps || []).map((st) => `<li>${escapeHtml(st)}</li>`).join('')}
+                ${solSteps.map((st) => `<li>${escapeHtml(st)}</li>`).join('')}
               </ol>
             </div>
 
             ${
-              sol.contextAnalysis
+              solContext
                 ? `
                   <div class="solution-stage stage-context">
-                    <h4>🔗 3. Textzusammenhang, Logik & Sprachhilfe</h4>
-                    <p style="margin:0; color:var(--text-soft); white-space:pre-line;">${escapeHtml(sol.contextAnalysis)}</p>
+                    <h4>🔗 ${enUI ? '3. Context, Text Logic & C1 Language Notes' : '3. Textzusammenhang, Logik & Sprachhilfe'}</h4>
+                    <p style="margin:0; color:var(--text-soft); white-space:pre-line;">${escapeHtml(solContext)}</p>
                     ${
                       sol.usefulPhrases && sol.usefulPhrases.length
                         ? `
                           <div style="margin-top:10px;">
-                            <strong style="font-size:0.83rem; color:var(--text-muted);">🗣️ Klausur-Satzbausteine (anklicken zum Anhören):</strong>
+                            <strong style="font-size:0.83rem; color:var(--text-muted);">
+                              🗣️ ${enUI ? 'C1 Exam Phrasing (click to listen):' : 'C1 Klausur-Satzbausteine (anklicken zum Anhören):'}
+                            </strong>
                             <div class="phrase-chips">
                               ${sol.usefulPhrases
                                 .map(
                                   (ph, idx) => `
-                                  <button class="phrase-chip" data-useful-idx="${idx}" title="Anhören">
+                                  <button class="phrase-chip" data-useful-idx="${idx}" title="${enUI ? 'Listen' : 'Anhören'}">
                                     <span>🔊</span>
                                     <span>${escapeHtml(ph)}</span>
                                   </button>
@@ -305,11 +350,11 @@
             }
 
             ${
-              sol.examTrap
+              solTrap
                 ? `
                   <div class="solution-stage stage-trap">
-                    <h4>⚠️ 4. Typische Klausurfalle („Darauf achten!“)</h4>
-                    <p style="margin:0; color:var(--text-soft);">${escapeHtml(sol.examTrap)}</p>
+                    <h4>⚠️ ${enUI ? '4. Typical Exam Trap (Watch Out!)' : '4. Typische Klausurfalle („Darauf achten!“)'}</h4>
+                    <p style="margin:0; color:var(--text-soft);">${escapeHtml(solTrap)}</p>
                   </div>
                 `
                 : ''
@@ -322,7 +367,7 @@
         <article class="task-card">
           <div class="task-meta-row">
             <div class="badges-row">
-              <span class="badge ${levelInfo.cls}">${levelInfo.label}</span>
+              <span class="badge ${levelInfo.cls}">${enUI ? levelInfo.labelEn : levelInfo.label}</span>
               ${task.cefr ? `<span class="badge badge-type">CEFR ${escapeHtml(task.cefr)}</span>` : ''}
               <span class="badge badge-type">${escapeHtml(task.topic)}</span>
               ${task.operator ? `<span class="badge badge-operator">Operator: ${escapeHtml(task.operator)}</span>` : ''}
@@ -331,35 +376,35 @@
             </div>
             <div class="badges-row">
               <span class="muted-text" style="margin:0;">${escapeHtml(indexLabel || '')}</span>
-              <button class="btn btn-ghost btn-sm" id="btnBookmarkTask" title="Auf Merkliste setzen">
-                ${entry.bookmarked ? '⭐ Gemerkt' : '☆ Merken'}
+              <button class="btn btn-ghost btn-sm" id="btnBookmarkTask" title="${enUI ? 'Bookmark task' : 'Auf Merkliste setzen'}">
+                ${entry.bookmarked ? (enUI ? '⭐ Saved' : '⭐ Gemerkt') : (enUI ? '☆ Save' : '☆ Merken')}
               </button>
             </div>
           </div>
 
-          <h2 class="task-title">${escapeHtml(task.title)}</h2>
+          <h2 class="task-title">${escapeHtml(titleText)}</h2>
           ${contextHtml}
           ${formulaHtml}
           ${codeHtml}
-          <p class="question-prompt">${escapeHtml(task.prompt)}</p>
+          <p class="question-prompt">${escapeHtml(promptText)}</p>
           ${interactionHtml}
           ${solutionHtml}
 
           <div class="rating-bar">
             <div class="rating-buttons">
               <button class="btn btn-sm ${entry.status === 'verstanden' ? 'btn-success' : 'btn-secondary'}" data-rate="verstanden">
-                ✅ Sicher verstanden
+                ${enUI ? '✅ Fully Understood' : '✅ Sicher verstanden'}
               </button>
               <button class="btn btn-sm ${entry.status === 'unsicher' ? 'btn-warn' : 'btn-secondary'}" data-rate="unsicher">
-                🟡 Unsicher (wiederholen)
+                ${enUI ? '🟡 Unsure (Review)' : '🟡 Unsicher (wiederholen)'}
               </button>
               <button class="btn btn-sm ${entry.status === 'nochmal' ? 'btn-danger' : 'btn-secondary'}" data-rate="nochmal">
-                🔴 Nochmal üben
+                ${enUI ? '🔴 Practice Again' : '🔴 Nochmal üben'}
               </button>
             </div>
             <div class="rating-buttons">
-              <button class="btn btn-ghost btn-sm" id="btnPrevTask" ${hasPrev ? '' : 'disabled'}>← Zurück</button>
-              <button class="btn btn-primary btn-sm" id="btnNextTask" ${hasNext ? '' : 'disabled'}>Nächste →</button>
+              <button class="btn btn-ghost btn-sm" id="btnPrevTask" ${hasPrev ? '' : 'disabled'}>← ${enUI ? 'Previous' : 'Zurück'}</button>
+              <button class="btn btn-primary btn-sm" id="btnNextTask" ${hasNext ? '' : 'disabled'}>${enUI ? 'Next' : 'Nächste'} →</button>
             </div>
           </div>
         </article>
@@ -372,7 +417,6 @@
       const textarea = container.querySelector('#openAnswerInput');
       if (textarea && savedDraft) textarea.value = savedDraft;
 
-      // Context buttons
       const btnRead = container.querySelector('#btnReadContext');
       if (btnRead) {
         btnRead.addEventListener('click', () => {
@@ -401,21 +445,24 @@
         });
       }
 
-      const btnTrans = container.querySelector('#btnToggleTranslation');
-      if (btnTrans) {
-        btnTrans.addEventListener('click', () => {
-          showTranslation = !showTranslation;
-          mount();
-        });
+      const btnInlineLang = container.querySelector('#btnInlineLangToggle');
+      if (btnInlineLang && onToggleWgiLang) {
+        btnInlineLang.addEventListener('click', () => onToggleWgiLang());
       }
 
-      // Clickable context phrases popover
+      // Clickable context phrases popover (English in English-only mode, German when German Help is enabled)
       container.querySelectorAll('.ctx-phrase').forEach((el) => {
         const openPhrase = (ev) => {
           const idx = Number(el.getAttribute('data-phrase-idx'));
-          const phrase = task.context.phrases[idx];
-          if (phrase && window.WGIApp && window.WGIApp.showGlossaryPopover) {
-            window.WGIApp.showGlossaryPopover(phrase, el, task.context.lang === 'de' ? 'de-DE' : 'en-GB');
+          const raw = task.context.phrases[idx];
+          if (raw && window.WGIApp && window.WGIApp.showGlossaryPopover) {
+            const phraseForLang = {
+              term: raw.term,
+              role: pick(raw.roleEn, raw.role),
+              meaning: pick(raw.meaningEn, raw.meaning),
+              context: pick(raw.contextEn, raw.context)
+            };
+            window.WGIApp.showGlossaryPopover(phraseForLang, el, task.context.lang === 'de' ? 'de-DE' : 'en-GB');
           }
           ev.stopPropagation();
         };
@@ -428,7 +475,6 @@
         });
       });
 
-      // Speak individual breakdown sentences
       container.querySelectorAll('.btn-speak-sentence').forEach((btn) => {
         btn.addEventListener('click', () => {
           const idx = Number(btn.getAttribute('data-sent-idx'));
@@ -437,7 +483,6 @@
         });
       });
 
-      // MC Options
       container.querySelectorAll('.mc-option').forEach((btn) => {
         btn.addEventListener('click', () => {
           selectedOption = Number(btn.getAttribute('data-opt-idx'));
@@ -446,7 +491,6 @@
         });
       });
 
-      // Reveal Solution
       const btnReveal = container.querySelector('#btnRevealSolution');
       if (btnReveal) {
         btnReveal.addEventListener('click', () => {
@@ -455,7 +499,6 @@
         });
       }
 
-      // Speak useful exam phrases
       container.querySelectorAll('.phrase-chip').forEach((chip) => {
         chip.addEventListener('click', () => {
           const idx = Number(chip.getAttribute('data-useful-idx'));
@@ -464,62 +507,85 @@
         });
       });
 
-      // Dictation for open answers
       const btnDictate = container.querySelector('#btnDictateAnswer');
       if (btnDictate && textarea) {
         btnDictate.addEventListener('click', () => {
-          btnDictate.textContent = '🎙️ Hört zu...';
+          btnDictate.textContent = enUI ? '🎙️ Listening...' : '🎙️ Hört zu...';
           window.WGISpeech.startListening({
             lang: isEnglishTask ? 'en-GB' : 'de-DE',
             onResult: (text) => {
               textarea.value = text;
             },
             onEnd: () => {
-              btnDictate.textContent = isEnglishTask ? '🎙️ Auf Englisch sprechen' : '🎙️ Einsprechen';
+              btnDictate.textContent = enUI
+                ? '🎙️ Speak in English'
+                : isEnglishTask
+                ? '🎙️ Auf Englisch sprechen'
+                : '🎙️ Einsprechen';
             },
             onError: (msg) => {
-              btnDictate.textContent = isEnglishTask ? '🎙️ Auf Englisch sprechen' : '🎙️ Einsprechen';
+              btnDictate.textContent = enUI
+                ? '🎙️ Speak in English'
+                : isEnglishTask
+                ? '🎙️ Auf Englisch sprechen'
+                : '🎙️ Einsprechen';
               if (window.WGIApp) window.WGIApp.showToast(msg);
             }
           });
         });
       }
 
-      // Optional AI evaluation
       const btnAi = container.querySelector('#btnAiEvaluate');
       if (btnAi && textarea) {
         btnAi.addEventListener('click', async () => {
           const feedbackArea = container.querySelector('#aiFeedbackArea');
           const userAnswer = textarea.value.trim();
           if (!userAnswer) {
-            if (window.WGIApp) window.WGIApp.showToast('Bitte schreibe oder sprich zuerst eine kurze Antwort.');
+            if (window.WGIApp) {
+              window.WGIApp.showToast(
+                enUI ? 'Please write or speak a short answer first.' : 'Bitte schreibe oder sprich zuerst eine kurze Antwort.'
+              );
+            }
             return;
           }
           if (!window.WGISpeech.hasAiKey()) {
-            feedbackArea.innerHTML = `<div class="ai-box">🤖 <strong>Hinweis:</strong> Der optionale KI-Tutor ist noch nicht aktiviert. Du kannst ihn jederzeit kostenlos über <strong>⚙️ Einstellungen</strong> mit einem eigenen Gemini API-Key einschalten – oder sofort die ausführliche Musterlösung & Checkliste unten nutzen.</div>`;
+            feedbackArea.innerHTML = `<div class="ai-box">🤖 <strong>${enUI ? 'Note:' : 'Hinweis:'}</strong> ${
+              enUI
+                ? 'The optional AI Tutor is not activated yet. You can add your own Gemini API key in ⚙️ Settings anytime—or use the detailed model answer & checklist below.'
+                : 'Der optionale KI-Tutor ist noch nicht aktiviert. Du kannst ihn jederzeit über ⚙️ Einstellungen mit einem eigenen Gemini API-Key einschalten – oder sofort die ausführliche Musterlösung & Checkliste unten nutzen.'
+            }</div>`;
             return;
           }
-          feedbackArea.innerHTML = `<div class="ai-box">🤖 Prüfe deine Antwort auf Inhalt, Zusammenhang und Fachsprache...</div>`;
+          feedbackArea.innerHTML = `<div class="ai-box">🤖 ${
+            enUI ? 'Evaluating your answer for C1 accuracy, logic and context...' : 'Prüfe deine Antwort auf Inhalt, Zusammenhang und Fachsprache...'
+          }</div>`;
           try {
             const prompt = [
-              'Du bist ein freundlicher, klarer Tutor für eine Schülerin der 12. Klasse (J1) am Wirtschaftsgymnasium Profil Internationale Wirtschaft (Baden-Württemberg).',
-              isEnglishTask ? 'Zielniveau Englisch: mindestens CEFR C1 (akademisches Wirtschaftsenglisch, präzise Konnektoren, sachliches Register, keine Germanismen).' : '',
-              `Aufgabe: ${task.title}`,
-              task.context ? `Ausgangstext: ${task.context.passage}` : '',
-              `Fragestellung: ${task.prompt}`,
-              `Musterlösung: ${task.solution.shortAnswer}`,
-              `Antwort der Schülerin: ${userAnswer}`,
-              'Gib kurzes, ermutigendes Feedback auf Deutsch: 1) Was ist inhaltlich & im Zusammenhang schon richtig? 2) Wo fehlt noch Tiefe oder war ein C1-Ausdruck im Text missverständlich? 3) Ein konkreter C1-Formulierungsvorschlag auf Englisch (falls Englisch-Aufgabe) bzw. Verbesserungstipp.'
-            ].filter(Boolean).join('\n\n');
+              enUI
+                ? 'You are a supportive, clear C1/C1+ International Business tutor for a 12th-grade German Wirtschaftsgymnasium (WGI) student. Respond in clear C1 English.'
+                : 'Du bist ein freundlicher, klarer Tutor für eine Schülerin der 12. Klasse (J1) am Wirtschaftsgymnasium Profil Internationale Wirtschaft (Baden-Württemberg). Antworte auf Deutsch.',
+              isEnglishTask
+                ? 'Target English level: at least CEFR C1 (academic business register, logical connectors, precision, no Germanisms).'
+                : '',
+              `Task: ${task.title}`,
+              task.context ? `Source passage: ${task.context.passage}` : '',
+              `Question: ${task.prompt}`,
+              `Model answer: ${task.solution.shortAnswer}`,
+              `Student answer: ${userAnswer}`,
+              enUI
+                ? 'Give concise feedback: 1) What is already strong? 2) What content/context detail is missing? 3) One polished C1 sentence suggestion.'
+                : 'Gib kurzes, ermutigendes Feedback auf Deutsch: 1) Was ist inhaltlich & im Zusammenhang schon richtig? 2) Wo fehlt noch Tiefe oder war ein C1-Ausdruck missverständlich? 3) Ein konkreter C1-Formulierungsvorschlag auf Englisch.'
+            ]
+              .filter(Boolean)
+              .join('\n\n');
             const reply = await window.WGISpeech.askAiTutor(prompt);
-            feedbackArea.innerHTML = `<div class="ai-box">🤖 <strong>KI-Tutor Feedback:</strong>\n\n${escapeHtml(reply)}</div>`;
+            feedbackArea.innerHTML = `<div class="ai-box">🤖 <strong>${enUI ? 'AI Tutor Feedback:' : 'KI-Tutor Feedback:'}</strong>\n\n${escapeHtml(reply)}</div>`;
           } catch (err) {
             feedbackArea.innerHTML = `<div class="ai-box">⚠️ ${escapeHtml(err.message)}</div>`;
           }
         });
       }
 
-      // Bookmark
       const btnBm = container.querySelector('#btnBookmarkTask');
       if (btnBm) {
         btnBm.addEventListener('click', () => {
@@ -529,7 +595,6 @@
         });
       }
 
-      // Self-rating
       container.querySelectorAll('[data-rate]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const newStatus = btn.getAttribute('data-rate');
@@ -538,17 +603,22 @@
           mount();
           if (onStatusChange) onStatusChange();
           if (window.WGIApp) {
-            const labels = {
-              verstanden: 'Super! Als „Sicher verstanden“ gespeichert.',
-              unsicher: 'Auf deine Wiederholungsliste gesetzt.',
-              nochmal: 'Im Schwächen-Radar vorgemerkt.'
-            };
-            window.WGIApp.showToast(labels[newStatus] || 'Gespeichert.');
+            const labels = enUI
+              ? {
+                  verstanden: 'Saved as “Fully Understood”.',
+                  unsicher: 'Added to your review radar.',
+                  nochmal: 'Marked for focused practice.'
+                }
+              : {
+                  verstanden: 'Super! Als „Sicher verstanden“ gespeichert.',
+                  unsicher: 'Auf deine Wiederholungsliste gesetzt.',
+                  nochmal: 'Im Schwächen-Radar vorgemerkt.'
+                };
+            window.WGIApp.showToast(labels[newStatus] || 'Saved.');
           }
         });
       });
 
-      // Prev / Next
       const btnPrev = container.querySelector('#btnPrevTask');
       if (btnPrev && onPrev) btnPrev.addEventListener('click', onPrev);
       const btnNext = container.querySelector('#btnNextTask');

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wgi-lern-coach-v1';
+const CACHE_NAME = 'wgi-lern-coach-v2';
 const ASSETS = [
   './',
   './index.html',

@@ -251,6 +251,12 @@
     const subject = getSubject(subjectId);
     if (!subject) return renderHome();
 
+    const st = window.WGIStorage.getState();
+    const isWgi = subjectId === 'wgi';
+    const wgiHelpDe = Boolean(st.wgiHelpDe);
+    const enUI = isWgi && !wgiHelpDe;
+    const currentLevel = st.level || 'all';
+
     const allSubTasks = window.WGIData.tasksBySubject[subjectId] || [];
     const guide = window.WGIData.guidesBySubject[subjectId];
     const topics = ['all', ...Array.from(new Set(allSubTasks.map((t) => t.topic)))];
@@ -258,30 +264,82 @@
 
     if (activeTaskIndex >= filteredTasks.length) activeTaskIndex = 0;
 
+    const toggleWgiLanguage = () => {
+      const next = !window.WGIStorage.getState().wgiHelpDe;
+      window.WGIStorage.update({ wgiHelpDe: next });
+      showToast(next ? '🇩🇪 Deutsche Hilfe eingeblendet' : '🇬🇧 English-Only Mode active (C1)');
+      renderSubjectView(subjectId);
+    };
+
+    const headerTitle = enUI && subject.titleEn ? subject.titleEn : subject.title;
+    const headerSubtitle = enUI && subject.subtitleEn ? subject.subtitleEn : subject.subtitle;
+
     const tabsHtml = guide
       ? `
         <div class="subnav-tabs">
           <button class="tab-btn ${activeSubjectTab === 'tasks' ? 'active' : ''}" data-subtab="tasks">
-            📝 Übungen & Fallstudien (${filteredTasks.length})
+            📝 ${enUI ? `Case Studies & Exercises (${filteredTasks.length})` : `Übungen & Fallstudien (${filteredTasks.length})`}
           </button>
           <button class="tab-btn ${activeSubjectTab === 'guide' ? 'active' : ''}" data-subtab="guide">
-            🧭 Textknacker-Strategie & Signalwörter
+            🧭 ${enUI ? 'C1 Reading Strategy & Signal Words' : 'C1 Textknacker-Strategie & Signalwörter'}
           </button>
         </div>
       `
       : '';
+
+    const levelButtons = [
+      { id: 'all', label: enUI ? 'All' : 'Alle' },
+      { id: 'schulniveau', label: enUI ? '🟢 School Level' : '🟢 Schulniveau' },
+      { id: 'schwer', label: enUI ? '🟡 Hard (Exam)' : '🟡 Schwer' },
+      { id: 'meister', label: enUI ? '🔴 Master (C1+)' : '🔴 Meister' }
+    ];
+
+    const controlBarHtml = `
+      <div class="subject-control-bar">
+        <div class="subject-control-group">
+          <span class="control-label">${enUI ? 'Difficulty:' : 'Schwierigkeit:'}</span>
+          ${levelButtons
+            .map(
+              (lb) => `
+              <button class="chip ${currentLevel === lb.id ? 'active' : ''}" data-sub-level="${lb.id}">
+                ${lb.label}
+              </button>
+            `
+            )
+            .join('')}
+        </div>
+        ${
+          isWgi
+            ? `
+              <div class="subject-control-group">
+                <button class="lang-toggle-btn ${wgiHelpDe ? 'de-active' : ''}" id="btnWgiLangToggle">
+                  ${
+                    wgiHelpDe
+                      ? '🇩🇪 German Help: ON · Switch to English Only 🇬🇧'
+                      : '🇬🇧 English Only (C1) · Need German Help? 🇩🇪'
+                  }
+                </button>
+              </div>
+            `
+            : ''
+        }
+      </div>
+    `;
 
     mainEl.innerHTML = `
       <div class="view-header">
         <div class="view-title-group">
           <span style="font-size:2rem;">${subject.icon}</span>
           <div>
-            <h1>${esc(subject.title)}</h1>
-            <p>${esc(subject.subtitle)}</p>
+            <h1>${esc(headerTitle)}</h1>
+            <p>${esc(headerSubtitle)}</p>
           </div>
         </div>
-        <button class="btn btn-secondary btn-sm" id="btnBackHome">← Alle Hauptkacheln</button>
+        <button class="btn btn-secondary btn-sm" id="btnBackHome">
+          ← ${enUI ? 'All Subjects' : 'Alle Hauptkacheln'}
+        </button>
       </div>
+      ${controlBarHtml}
       ${tabsHtml}
       <div id="subjectContentArea"></div>
     `;
@@ -290,6 +348,21 @@
       currentView = { type: 'home' };
       render();
     });
+
+    mainEl.querySelectorAll('[data-sub-level]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lvl = btn.getAttribute('data-sub-level');
+        window.WGIStorage.update({ level: lvl });
+        activeTaskIndex = 0;
+        syncGlobalControls();
+        renderSubjectView(subjectId);
+      });
+    });
+
+    const wgiLangBtn = document.getElementById('btnWgiLangToggle');
+    if (wgiLangBtn) {
+      wgiLangBtn.addEventListener('click', toggleWgiLanguage);
+    }
 
     mainEl.querySelectorAll('[data-subtab]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -301,7 +374,7 @@
     const contentArea = document.getElementById('subjectContentArea');
 
     if (activeSubjectTab === 'guide' && guide) {
-      renderContextGuide(contentArea, guide, subjectId);
+      renderContextGuide(contentArea, guide, subjectId, enUI);
       return;
     }
 
@@ -312,7 +385,7 @@
           .map(
             (tp) => `
             <button class="chip ${activeTopicFilter === tp ? 'active' : ''}" data-topic="${esc(tp)}">
-              ${tp === 'all' ? 'Alle Themen' : esc(tp)}
+              ${tp === 'all' ? (enUI ? 'All Topics' : 'Alle Themen') : esc(tp)}
             </button>
           `
           )
@@ -322,15 +395,19 @@
         filteredTasks.length === 0
           ? `
             <div class="info-card">
-              <h3>Keine Aufgaben für diese Filter-Kombination</h3>
-              <p class="muted-text">Schalte oben das Niveau auf <strong>Alle</strong> oder wähle ein anderes Thema.</p>
-              <button class="btn btn-primary btn-sm" id="btnResetFilters">Filter zurücksetzen</button>
+              <h3>${enUI ? 'No tasks match this filter' : 'Keine Aufgaben für diese Filter-Kombination'}</h3>
+              <p class="muted-text">${
+                enUI
+                  ? 'Switch Difficulty to All or choose another topic.'
+                  : 'Schalte die Schwierigkeit auf Alle oder wähle ein anderes Thema.'
+              }</p>
+              <button class="btn btn-primary btn-sm" id="btnResetFilters">${enUI ? 'Reset Filters' : 'Filter zurücksetzen'}</button>
             </div>
           `
           : `
             <div class="workspace-layout">
               <aside class="task-list-panel">
-                <h3><span>Aufgaben</span><span>${filteredTasks.length}</span></h3>
+                <h3><span>${enUI ? 'Tasks' : 'Aufgaben'}</span><span>${filteredTasks.length}</span></h3>
                 <div id="taskListItems">
                   ${filteredTasks
                     .map((t, idx) => {
@@ -344,13 +421,21 @@
                           ? '🔴'
                           : '○';
                       const lvlDot = t.level === 'meister' ? '🔴' : t.level === 'schwer' ? '🟡' : '🟢';
+                      const lvlName = enUI
+                        ? t.level === 'meister'
+                          ? 'Master'
+                          : t.level === 'schwer'
+                          ? 'Hard'
+                          : 'School'
+                        : t.level;
+                      const displayTitle = enUI ? (t.title || t.titleDe) : (t.titleDe || t.title);
                       return `
                         <button class="task-list-item ${idx === activeTaskIndex ? 'active' : ''}" data-task-idx="${idx}">
                           <div class="task-list-item-top">
-                            <span>${lvlDot} ${esc(t.level)}${t.cefr ? ` · ${esc(t.cefr)}` : ''}</span>
+                            <span>${lvlDot} ${esc(lvlName)}${t.cefr ? ` · ${esc(t.cefr)}` : ''}</span>
                             <span>${entry.bookmarked ? '⭐ ' : ''}${statusIcon}</span>
                           </div>
-                          <strong>${esc(t.title)}</strong>
+                          <strong>${esc(displayTitle)}</strong>
                         </button>
                       `;
                     })
@@ -391,7 +476,11 @@
 
       const currentTask = filteredTasks[activeTaskIndex];
       window.WGIEngine.renderTask(document.getElementById('activeTaskSlot'), currentTask, {
-        indexLabel: `Aufgabe ${activeTaskIndex + 1} von ${filteredTasks.length}`,
+        indexLabel: enUI
+          ? `Task ${activeTaskIndex + 1} of ${filteredTasks.length}`
+          : `Aufgabe ${activeTaskIndex + 1} von ${filteredTasks.length}`,
+        englishOnlyMode: enUI,
+        onToggleWgiLang: isWgi ? toggleWgiLanguage : null,
         hasPrev: activeTaskIndex > 0,
         hasNext: activeTaskIndex < filteredTasks.length - 1,
         onPrev: () => {
@@ -408,7 +497,6 @@
         },
         onStatusChange: () => {
           updateFooterStats();
-          // Refresh sidebar status icons without losing task state
           const items = contentArea.querySelectorAll('[data-task-idx]');
           items.forEach((el) => {
             const i = Number(el.getAttribute('data-task-idx'));
@@ -431,13 +519,14 @@
   }
 
   /* ========================================================================
-     WGI Context & Heavy Text Comprehension Guide
+     WGI Context & Heavy Text Comprehension Guide (English-First + DE Toggle)
      ======================================================================== */
-  function renderContextGuide(container, guide, subjectId) {
+  function renderContextGuide(container, guide, subjectId, enUI) {
+    const pick = (enVal, deVal) => (enUI ? enVal || deVal || '' : deVal || enVal || '');
     container.innerHTML = `
       <div class="info-card" style="margin-bottom:16px;">
-        <h3>🧭 ${esc(guide.title)}</h3>
-        <p style="margin:0; color:var(--text-soft);">${esc(guide.intro)}</p>
+        <h3>🧭 ${esc(pick(guide.titleEn, guide.title))}</h3>
+        <p style="margin:0; color:var(--text-soft);">${esc(pick(guide.introEn, guide.intro))}</p>
       </div>
 
       <div class="card-grid" style="margin-bottom:18px;">
@@ -445,8 +534,8 @@
           .map(
             (st) => `
             <div class="info-card">
-              <h3>${esc(st.title)}</h3>
-              <p style="margin:0; font-size:0.9rem; color:var(--text-soft);">${esc(st.detail)}</p>
+              <h3>${esc(pick(st.titleEn, st.title))}</h3>
+              <p style="margin:0; font-size:0.9rem; color:var(--text-soft);">${esc(pick(st.detailEn, st.detail))}</p>
             </div>
           `
           )
@@ -454,14 +543,18 @@
       </div>
 
       <div class="info-card" style="margin-bottom:18px; overflow-x:auto;">
-        <h3>🚦 Signalwort-Kompass (Wie Sätze ihre Richtung drehen)</h3>
-        <p class="muted-text">Tippe auf 🔊, um die englischen Beispielsätze laut zu hören und das Sprachgefühl für schwere Klausurtexte zu trainieren.</p>
+        <h3>🚦 ${enUI ? 'Signal-Word Compass (How Sentences Change Direction)' : 'Signalwort-Kompass (Wie Sätze ihre Richtung drehen)'}</h3>
+        <p class="muted-text">${
+          enUI
+            ? 'Click 🔊 to hear the C1 example sentences aloud and train your instinct for complex exam prose.'
+            : 'Tippe auf 🔊, um die englischen Beispielsätze laut zu hören und das Sprachgefühl für schwere Klausurtexte zu trainieren.'
+        }</p>
         <table class="connector-table">
           <thead>
             <tr>
-              <th>Logik-Typ</th>
-              <th>Typische Signalwörter</th>
-              <th>Bedeutung für den Zusammenhang & Beispiel</th>
+              <th>${enUI ? 'Logic Type' : 'Logik-Typ'}</th>
+              <th>${enUI ? 'C1 Signal Words' : 'Typische Signalwörter'}</th>
+              <th>${enUI ? 'Effect on Meaning & Example' : 'Bedeutung für den Zusammenhang & Beispiel'}</th>
             </tr>
           </thead>
           <tbody>
@@ -469,13 +562,13 @@
               .map(
                 (c, idx) => `
                 <tr>
-                  <td><strong>${esc(c.category)}</strong></td>
+                  <td><strong>${esc(pick(c.categoryEn, c.category))}</strong></td>
                   <td><span class="badge badge-schwer" style="white-space:normal;">${esc(c.words)}</span></td>
                   <td>
-                    <div style="margin-bottom:6px; color:var(--text-soft);">${esc(c.effect)}</div>
+                    <div style="margin-bottom:6px; color:var(--text-soft);">${esc(pick(c.effectEn, c.effect))}</div>
                     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                      <em style="color:var(--primary);">„${esc(c.example)}“</em>
-                      <button class="icon-btn-sm btn-speak-guide" data-guide-ex="${idx}" title="Beispiel anhören">🔊</button>
+                      <em style="color:var(--primary);">“${esc(c.example)}”</em>
+                      <button class="icon-btn-sm btn-speak-guide" data-guide-ex="${idx}" title="${enUI ? 'Listen' : 'Beispiel anhören'}">🔊</button>
                     </div>
                   </td>
                 </tr>
@@ -487,21 +580,23 @@
       </div>
 
       <div class="info-card">
-        <h3>🎯 Wichtige englische Klausur-Operatoren (BW Wirtschaftsgymnasium)</h3>
+        <h3>🎯 ${enUI ? 'Key Exam Operators (International Business C1)' : 'Wichtige englische Klausur-Operatoren (BW Wirtschaftsgymnasium)'}</h3>
         <div class="card-grid" style="margin-top:10px;">
           ${guide.operators
             .map(
               (o) => `
               <div style="padding:12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border);">
                 <strong style="color:var(--purple);">${esc(o.op)}</strong>
-                <p style="margin:5px 0 0; font-size:0.87rem; color:var(--text-soft);">${esc(o.meaning)}</p>
+                <p style="margin:5px 0 0; font-size:0.87rem; color:var(--text-soft);">${esc(pick(o.meaningEn, o.meaning))}</p>
               </div>
             `
             )
             .join('')}
         </div>
         <div style="margin-top:16px;">
-          <button class="btn btn-primary" id="btnGuideToTasks">📝 Jetzt direkt an englischen Fallstudien üben →</button>
+          <button class="btn btn-primary" id="btnGuideToTasks">
+            📝 ${enUI ? 'Practice on C1 Case Studies Now →' : 'Jetzt direkt an englischen Fallstudien üben →'}
+          </button>
         </div>
       </div>
     `;

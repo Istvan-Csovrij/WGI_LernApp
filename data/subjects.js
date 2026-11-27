@@ -12,13 +12,15 @@ window.WGIData.subjects = [
   {
     id: 'wgi',
     title: 'Internationale Wirtschaft',
-    shortTitle: 'WGI (Bilingual C1)',
+    titleEn: 'International Business & Economics (WGI)',
+    shortTitle: 'WGI (English C1)',
     icon: '🌍',
     accent: '#38bdf8',
-    badge: 'Fokus: Englisch C1 / C1+',
+    badge: 'English C1 / C1+ · Toggle DE',
     priority: true,
     subtitle: 'J1 Profilfach · C1-Textverständnis, Kontext, Autorenhaltung & Klausur-Englisch',
-    description: 'Anspruchsvolle englische Wirtschaftstexte auf C1-/C1+-Niveau knacken: komplexe Schachtelsätze, Nominalisierungen, versteckte Kritik und Zusammenhänge sicher durchdringen.'
+    subtitleEn: 'Grade 12 (J1) · 100% English C1/C1+ Context, Complex Reading & Exam Reasoning',
+    description: 'Läuft komplett auf Englisch (C1/C1+) – Fragen, Fallstudien & Lösungen. Bei Bedarf mit 1 Klick auf deutsche Hilfe umschaltbar.'
   },
   {
     id: 'mathe',
