@@ -101,8 +101,8 @@ window.WGIData.tasksBySubject.wgi = [
     cefr: 'B2+/C1',
     bilingual: true,
     topic: 'BPE 7: Multinational Companies (MNCs)',
-    type: 'mc',
-    operator: 'Comprehension',
+    type: 'open',
+    operator: 'Outline & Explain',
     title: 'Why Firms Expand Abroad: Recognizing Strategic Shifts in Context',
     titleDe: 'Warum expandieren Unternehmen ins Ausland? (Gegensatz im Satz erkennen)',
     context: {
@@ -167,38 +167,23 @@ window.WGIData.tasksBySubject.wgi = [
       germanSummary:
         'Früher gingen europäische Firmen vor allem wegen niedriger Lohnkosten ins Ausland. Heute investieren viele Konzerne dagegen verstärkt in Asien, um neue Absatzmärkte zu gewinnen – denn die eigenen Heimatmärkte sind gesättigt und bieten kaum noch Wachstum.'
     },
-    prompt: 'Which conclusion accurately reflects the logical shift described in the passage?',
-    promptDe: 'Welche Schlussfolgerung gibt den genauen Zusammenhang des Textes richtig wieder?',
-    options: [
-      {
-        text: 'European multinationals now invest in Asia exclusively because local wages have fallen further.',
-        textDe: 'Europäische Konzerne investieren heute in Asien ausschließlich, weil dort die Löhne weiter gefallen sind.',
-        why: 'Incorrect! This misses "However"—cutting labor costs was the historical motive, not the recent shift.',
-        whyDe: 'Falsch! Das übersieht „However“ – Lohnkosten waren das Motiv „Historically“ (früher).'
-      },
-      {
-        text: 'Because home markets offer little remaining growth, many MNCs have shifted from pure cost-cutting toward tapping new consumer markets abroad.',
-        textDe: 'Weil die Heimatmärkte kaum noch wachsen, verlagert sich der Schwerpunkt vieler MNCs von reiner Kostensenkung hin zur Erschließung neuer Absatzmärkte.',
-        why: 'Spot on! You captured both the contrast ("Historically … However") and the causal link ("as saturated domestic markets…").',
-        whyDe: 'Genau richtig! Sowohl der Wandel („Historically … However“) als auch der Grund („as…“) sind exakt verknüpft.'
-      },
-      {
-        text: 'European manufacturers are closing Asian plants because Asian markets have become saturated.',
-        textDe: 'Europäische Hersteller schließen ihre Werke in Asien, weil der asiatische Markt inzwischen gesättigt ist.',
-        why: 'Incorrect! "domestic markets" refers to European home markets, not Asian ones.',
-        whyDe: 'Falsch! „domestic markets“ sind die europäischen Heimatmärkte, nicht Asien.'
-      },
-      {
-        text: 'Multinational corporations are abandoning foreign production sites altogether.',
-        textDe: 'Multinationale Unternehmen verzichten in Zukunft komplett auf ausländische Standorte.',
-        why: 'Incorrect! They continue investing abroad, just with a different primary motive.',
-        whyDe: 'Falsch! Sie investieren weiterhin im Ausland – nur mit anderem Hauptmotiv.'
-      }
-    ],
-    correctIndex: 1,
+    prompt: 'Outline in your own words how the primary motive for European MNCs’ foreign investment has changed, and explain the underlying reason given in the passage.',
+    promptDe: 'Stelle in eigenen Worten dar, wie sich das Hauptmotiv europäischer Konzerne für Auslandsinvestitionen verändert hat, und erkläre die im Text genannte Ursache.',
     solution: {
-      shortAnswer: 'Correct answer: B. The primary driver of foreign investment has shifted from cost reduction (past) to accessing growing markets (present) because domestic markets are saturated.',
-      shortAnswerDe: 'Richtig ist B: Der Hauptgrund für Auslandsinvestitionen verschiebt sich von Kostensenkung (früher) hin zu Markterschließung (heute), weil die Heimatmärkte gesättigt sind.',
+      shortAnswer: 'In the past, European manufacturers moved production abroad primarily to reduce labor costs (efficiency-seeking FDI). Recently, however, many MNCs have pivoted toward market-seeking investments in Asia because their saturated European home markets leave very little room for further sales growth.',
+      shortAnswerDe: 'Früher verlagerten europäische Hersteller ihre Produktion vor allem zur Senkung der Lohnkosten (kostenorientiert). In jüngerer Zeit verlagert sich der Schwerpunkt jedoch auf marktorientierte Investitionen in Asien, weil die gesättigten Heimatmärkte kaum noch Wachstum zulassen.',
+      checklist: [
+        'Past motive clearly stated (cutting labor costs / efficiency-seeking)',
+        'Recent shift clearly stated (market-seeking investments in Asia)',
+        'Causal link explained using the text ("as saturated domestic markets leave little room for further growth")',
+        'Written in own words rather than copying the passage verbatim'
+      ],
+      checklistDe: [
+        'Früheres Motiv klar benannt (Lohnkosten senken)',
+        'Heutige Schwerpunktverlagerung benannt (marktorientierte Investitionen in Asien)',
+        'Ursache aus dem Text sauber verknüpft (gesättigte Heimatmärkte bieten kaum noch Wachstum)',
+        'In eigenen Worten formuliert statt wörtlich abgeschrieben'
+      ],
       steps: [
         'Notice the time contrast: "Historically" sets up the old strategy (cutting labor costs).',
         '"However" at the start of sentence 2 pivots to today’s strategy (market-seeking FDI in Asia).',
@@ -322,7 +307,7 @@ window.WGIData.tasksBySubject.wgi = [
     cefr: 'C1',
     bilingual: true,
     topic: 'BPE 7: Multinational Companies (MNCs)',
-    type: 'mc',
+    type: 'open',
     operator: 'Analyze',
     title: 'The Host Country Dilemma: Why Job Growth Can Be Misleading',
     titleDe: 'Host Country Dilemma: Wann täuscht das positive Job-Wachstum?',
@@ -397,38 +382,23 @@ window.WGIData.tasksBySubject.wgi = [
       germanSummary:
         'Zwar schaffen Direktinvestitionen großer Konzerne im Gastland viele Arbeitsplätze, doch der langfristige Nutzen wird oft überschätzt: Ein Großteil der Gewinne fließt ins Heimatland ab, statt vor Ort zu bleiben, und gleichzeitig werden lokale Kleinunternehmen verdrängt.'
     },
-    prompt: 'Why does the author evaluate the long-term impact of FDI critically despite the newly created factory jobs?',
-    promptDe: 'Warum bewertet der Autor den langfristigen Nutzen von FDI im Text kritisch – trotz der neu geschaffenen Arbeitsplätze?',
-    options: [
-      {
-        text: 'Because multinational corporations fail to create any employment in developing host countries.',
-        textDe: 'Weil Konzerne im Gastland grundsätzlich gar keine Arbeitsplätze schaffen.',
-        why: 'False! The "Although" clause explicitly acknowledges that thousands of factory jobs are created.',
-        whyDe: 'Falsch! Im „Although“-Satz bestätigt der Text ausdrücklich tausende neue Fabrikjobs.'
-      },
-      {
-        text: 'Because most profits flow back to the home country and local SMEs are crowded out, weakening the domestic economic base.',
-        textDe: 'Weil Gewinne überwiegend ins Heimatland abfließen und lokale Kleinbetriebe verdrängt werden, was die wirtschaftliche Basis vor Ort schwächt.',
-        why: 'Exactly right! Both mechanisms from sentence 2 (profit repatriation + crowding out of local small businesses) are accurately linked.',
-        whyDe: 'Volltreffer! Beide Kritikpunkte aus Satz 2 sind sauber im Zusammenhang erfasst.'
-      },
-      {
-        text: 'Because host-country governments legally forbid MNCs from reinvesting profits locally.',
-        textDe: 'Weil die Regierungen der Gastländer verbieten, Gewinne vor Ort zu reinvestieren.',
-        why: 'False! No government ban is mentioned—repatriation is a corporate choice.',
-        whyDe: 'Falsch! Von einem staatlichen Verbot steht nichts im Text.'
-      },
-      {
-        text: 'Because FDI pushes the MNCs’ home countries into a severe recession.',
-        textDe: 'Weil die Heimatländer der Konzerne durch die Investitionen in eine Rezession rutschen.',
-        why: 'False! The passage evaluates effects on developing host countries, not a home-country recession.',
-        whyDe: 'Falsch! Der Text analysiert Folgen für das Gastland, nicht eine Rezession im Heimatland.'
-      }
-    ],
-    correctIndex: 1,
+    prompt: 'Analyze why the author evaluates the long-term economic impact of FDI on developing host countries critically—even though thousands of factory jobs are created.',
+    promptDe: 'Analysiere, warum der Autor den langfristigen wirtschaftlichen Nutzen von FDI für Entwicklungs-Gastländer kritisch bewertet – obwohl tausende Fabrikjobs entstehen.',
     solution: {
-      shortAnswer: 'Correct answer: B. Despite short-term job creation, profit repatriation drains capital from the host economy and crowding-out undermines domestic small businesses.',
-      shortAnswerDe: 'Richtig ist B: Trotz kurzfristiger Arbeitsplätze fließen Gewinne ins Heimatland ab (Profit Repatriation) und heimische Kleinbetriebe werden verdrängt.',
+      shortAnswer: 'Although FDI creates substantial short-term factory employment, the author argues that long-term gains for developing host countries are often overestimated for two reasons: (1) profit repatriation drains generated earnings back to the home country instead of fueling local reinvestment, and (2) dominant MNCs crowd out domestic small businesses, weakening local market diversity.',
+      shortAnswerDe: 'Obwohl FDI kurzfristig tausende Arbeitsplätze schafft, wird der langfristige Nutzen aus zwei Gründen oft überschätzt: (1) Ein Großteil der Gewinne fließt ins Heimatland ab (Profit Repatriation), statt vor Ort reinvestiert zu werden, und (2) heimische Kleinbetriebe werden verdrängt (Crowding-out), was die lokale Marktvielfalt schwächt.',
+      checklist: [
+        'Short-term concession acknowledged (FDI creates thousands of factory jobs)',
+        'Author’s main thesis identified (long-term economic benefits are often overestimated)',
+        'Reason 1 explained: profit repatriation back to the home country instead of local reinvestment',
+        'Reason 2 explained: crowding out of domestic SMEs at the expense of local market diversity'
+      ],
+      checklistDe: [
+        'Kurzfristigen Vorteil eingeräumt (tausende Fabrikjobs entstehen)',
+        'Hauptthese des Autors erkannt (langfristiger Nutzen wird oft überschätzt)',
+        'Grund 1 erklärt: Gewinnabfluss ins Heimatland (Profit Repatriation) statt lokaler Reinvestition',
+        'Grund 2 erklärt: Verdrängung lokaler Kleinbetriebe auf Kosten der Marktvielfalt'
+      ],
       steps: [
         'Recognize the "Although A, B" pattern: A (creating jobs) is only the concession; B ("long-term benefit is often overestimated") is the author’s main claim.',
         'Sentence 2 proves B with two parallel effects: (1) profit outflow ("repatriated") and (2) crowding out of local SMEs ("struggle to survive").',
@@ -570,8 +540,8 @@ window.WGIData.tasksBySubject.wgi = [
     cefr: 'C1',
     bilingual: true,
     topic: 'VWL: International Trade & Exchange Rates',
-    type: 'mc',
-    operator: 'Analyze',
+    type: 'open',
+    operator: 'Explain & Calculate',
     title: 'Exchange-Rate Trap: Is a “Strong Euro” Good or Bad for Exporters?',
     titleDe: 'Wechselkurs-Falle: Ein „starker Euro“ – gut oder schlecht für Exporteure?',
     context: {
@@ -627,38 +597,23 @@ window.WGIData.tasksBySubject.wgi = [
       germanSummary:
         'Wenn der Euro dauerhaft gegenüber dem Dollar aufwertet, geraten deutsche Maschinenbau-Exporteure unter Druck: US-Kunden müssen mehr Dollar pro Euro zahlen, wodurch die Maschinen teurer werden und Aufträge drohen wegzubrechen. Billigere Rohstoffimporte in Dollar mildern das Problem nur teilweise ab.'
     },
-    prompt: 'Which statement accurately captures the overall economic impact of the euro’s appreciation according to the text?',
-    promptDe: 'Welche Aussage beschreibt die Gesamtwirkung der Euro-Aufwertung laut Text korrekt?',
-    options: [
-      {
-        text: 'Because a strong currency signals economic health, US orders for German machinery rise sharply.',
-        textDe: 'Da ein starker Euro gut für die Wirtschaft ist, steigen die US-Aufträge deutscher Maschinenbauer deutlich an.',
-        why: 'Classic trap! A stronger euro makes exports MORE expensive in USD, pushing foreign orders down.',
-        whyDe: 'Klassische Falle! Ein starker Euro verteuert Exporte im Ausland → Aufträge sinken eher.'
-      },
-      {
-        text: 'Cheaper raw-material imports completely neutralize any loss in export demand.',
-        textDe: 'Die sinkenden Rohstoffkosten gleichen die Exportverluste vollständig aus, sodass kein Problem entsteht.',
-        why: 'False! The passage explicitly specifies "only PARTIALLY offset by".',
-        whyDe: 'Falsch! Im Text steht ausdrücklich „only PARTIALLY offset by“ (nur teilweise).'
-      },
-      {
-        text: 'German exports lose price competitiveness in the US market, and cheaper dollar-denominated imports only cushion this disadvantage partially.',
-        textDe: 'Die Exporte in die USA verlieren an preislicher Wettbewerbsfähigkeit; günstigere Dollar-Importe federn diesen Nachteil nur zum Teil ab.',
-        why: 'Exact match! Captures both the export-price mechanism and the "only partially offset" qualification.',
-        whyDe: 'Exakt richtig! Kausalkette und Einschränkung sind präzise getroffen.'
-      },
-      {
-        text: 'Dollar-priced raw materials become more expensive for German firms to import.',
-        textDe: 'Amerikanische Rohstoffe werden durch die Euro-Aufwertung für deutsche Firmen teurer.',
-        why: 'Backwards! A stronger euro buys MORE dollars, making dollar imports CHEAPER ("lower costs").',
-        whyDe: 'Falsch herum! Ein stärkerer Euro kauft mehr Dollar → Dollar-Importe werden GÜNSTIGER.'
-      }
-    ],
-    correctIndex: 2,
+    prompt: 'Explain the overall economic effect of a sustained euro appreciation on export-oriented German engineering firms (both on exports and on imported raw materials). Illustrate the export effect with a quick calculation assuming a €100,000 machine as the exchange rate moves from €1 = $1.00 to €1 = $1.20.',
+    promptDe: 'Erkläre die Gesamtwirkung einer anhaltenden Euro-Aufwertung auf exportorientierte deutsche Maschinenbauer (Exporte UND Rohstoffimporte). Veranschauliche den Export-Effekt mit einer kurzen Beispielrechnung (Maschine 100.000 €, Kurs steigt von 1 € = 1,00 $ auf 1 € = 1,20 $).',
     solution: {
-      shortAnswer: 'Correct answer: C. Euro appreciation raises the dollar price of German exports (hurting competitiveness); cheaper imported inputs priced in USD only partially soften the net loss.',
-      shortAnswerDe: 'Richtig ist C: Eine Euro-Aufwertung verteuert deutsche Exporte in den USA; billigere Rohstoffimporte mildern den Schaden nur teilweise.',
+      shortAnswer: 'A sustained euro appreciation hurts German exporters overall: their machinery becomes pricier in US dollars (e.g., a €100,000 machine rises from $100,000 to $120,000 for American buyers), eroding price competitiveness and threatening order volumes. Although dollar-denominated imported raw materials become cheaper in euro terms, this benefit only partially offsets the export loss.',
+      shortAnswerDe: 'Eine Euro-Aufwertung belastet deutsche Exporteure unterm Strich: Ihre Maschinen werden für US-Kunden in Dollar teurer (Rechenbeispiel: 100.000 € kosten erst 100.000 $, nach Aufwertung 120.000 $), wodurch Wettbewerbsfähigkeit und Aufträge sinken. Billigere Rohstoffimporte in Dollar federn diesen Nachteil nur teilweise ab.',
+      checklist: [
+        'Export mechanism explained: stronger euro → higher USD price for American buyers → declining price competitiveness / orders',
+        'Correct sample calculation shown (€100,000 × 1.00 = $100,000 → €100,000 × 1.20 = $120,000, i.e., +20% pricier in USD)',
+        'Import counter-effect explained: dollar-priced raw materials become cheaper in euros',
+        'Net judgment accurately tied to "only partially offset by" (export disadvantage outweighs import savings)'
+      ],
+      checklistDe: [
+        'Export-Mechanismus erklärt: stärkerer Euro → teurer in US-Dollar → sinkende Wettbewerbsfähigkeit / Aufträge',
+        'Beispielrechnung korrekt durchgeführt (100.000 $ → 120.000 $, also +20 % teurer für US-Kunden)',
+        'Import-Gegeneffekt erklärt: Rohstoffe in Dollar werden in Euro günstiger',
+        'Gesamtbewertung über „only partially offset by“ korrekt eingeordnet (Nachteil überwiegt)'
+      ],
       steps: [
         'Quick mental example: A €100,000 machine costs $100,000 at 1€=$1.00, but jumps to $120,000 if the euro appreciates to 1€=$1.20.',
         'Export effect: US buyers face higher prices → declining order volumes.',
@@ -802,8 +757,8 @@ window.WGIData.tasksBySubject.wgi = [
     cefr: 'C1',
     bilingual: true,
     topic: 'BPE 9/10: Market Research & Product Policy',
-    type: 'mc',
-    operator: 'Analyze',
+    type: 'open',
+    operator: 'Analyze & Recommend',
     title: 'Standardization vs. Adaptation: Why the Cost-Saving Strategy Backfired',
     titleDe: 'Standardisierung vs. Anpassung: Warum scheiterte die Skalierungs-Strategie?',
     context: {
@@ -868,38 +823,23 @@ window.WGIData.tasksBySubject.wgi = [
       germanSummary:
         'Um durch Standardisierung Kosten zu sparen, verkaufte eine europäische Getränkemarke ihr Produkt unverändert in Japan. Trotz teurer Werbung kam es nicht an (zu süß). Die nachträgliche Produktanpassung war so teuer, dass sie sämtliche geplanten Einsparungen auffraß.'
     },
-    prompt: 'What central international marketing lesson emerges from this case study?',
-    promptDe: 'Welche zentrale Marketing-Lehre lässt sich aus dem Zusammenhang dieser Fallstudie ziehen?',
-    options: [
-      {
-        text: 'Advertising spending was too cautious; a larger promotional budget would have rescued the standardized launch.',
-        textDe: 'Werbeausgaben waren zu niedrig; mit einem größeren Werbebudget hätte die Standardisierung funktioniert.',
-        why: 'False! "Despite heavy advertising expenditure" proves promotion was already high—the product itself missed local tastes.',
-        whyDe: 'Falsch! „Despite heavy advertising expenditure“ zeigt, dass Werbung allein das Produktproblem nicht lösen konnte.'
-      },
-      {
-        text: 'Pursuing pure standardization without prior local market research can ultimately cost more than early product adaptation.',
-        textDe: 'Blindes Streben nach Standardisierung ohne vorherige Marktforschung kann am Ende teurer sein als eine frühzeitige Produktanpassung.',
-        why: 'Spot on! That is the exact takeaway of "wiped out the anticipated cost savings".',
-        whyDe: 'Perfekt erfasst! Genau das ist die Pointe von „wiped out the anticipated cost savings“.'
-      },
-      {
-        text: 'Economies of scale are unattainable in the global beverage industry.',
-        textDe: 'Economies of scale sind in der Getränkeindustrie grundsätzlich unmöglich.',
-        why: 'Too extreme! Economies of scale work well when product preferences align across markets.',
-        whyDe: 'Falsch! Größenvorteile sind möglich, aber nicht gegen die Kundenbedürfnisse.'
-      },
-      {
-        text: 'Japanese consumers inherently reject European food and drink brands.',
-        textDe: 'Japanische Konsumenten kaufen grundsätzlich keine europäischen Marken.',
-        why: 'False! The text cites a specific product issue ("overly sweet"), not anti-European bias.',
-        whyDe: 'Falsch! Der Text nennt einen konkreten Produktgrund („overly sweet“).'
-      }
-    ],
-    correctIndex: 1,
+    prompt: 'Analyze why the beverage brand’s standardization strategy failed in Japan despite heavy advertising, and recommend what international marketing approach the firm should have adopted prior to launch.',
+    promptDe: 'Analysiere, warum die Standardisierungsstrategie der Getränkemarke in Japan trotz hoher Werbung scheiterte, und empfiehl, wie das Unternehmen vor Markteintritt hätte vorgehen sollen.',
     solution: {
-      shortAnswer: 'Correct answer: B. Skipping local market research (BPE 9) in favor of pure standardization can backfire when costly post-launch adaptation erases anticipated economies of scale.',
-      shortAnswerDe: 'Richtig ist B: Ohne lokale Marktforschung schlägt reine Standardisierung fehl, und nachträgliche Anpassungen vernichten die Kostenvorteile.',
+      shortAnswer: 'Aiming to maximize economies of scale, the firm skipped local market research and launched an unchanged European product. Heavy advertising could not fix the core product-market mismatch (Japanese consumers found the drink overly sweet), forcing a costly late adaptation that wiped out all expected savings. Recommendation: Conduct primary/secondary market research beforehand and apply a "glocal" strategy (standardize back-end processes while adapting recipe/packaging to local tastes).',
+      shortAnswerDe: 'Im Streben nach Economies of Scale verzichtete die Firma auf lokale Marktforschung und brachte das Produkt unverändert nach Japan. Hohe Werbung konnte den Produktfehler (zu süß) nicht retten – die teure nachträgliche Anpassung fraß alle Ersparnisse auf. Empfehlung: Vorherige Marktforschung und „glokale“ Strategie (Prozesse standardisieren, Geschmack/Verpackung lokal anpassen).',
+      checklist: [
+        'Original rationale identified (maximizing economies of scale through standardization)',
+        'Root cause of failure explained (lack of local market research → product perceived as overly sweet)',
+        'Role of advertising accurately interpreted ("Despite heavy advertising" → promotion cannot fix a mismatched product)',
+        'Financial irony stated (post-launch adaptation wiped out anticipated savings) + clear "glocal"/market-research recommendation'
+      ],
+      checklistDe: [
+        'Ursprüngliches Ziel genannt (Economies of Scale durch Standardisierung)',
+        'Hauptursache erklärt (fehlende Marktforschung → Getränk zu süß)',
+        'Rolle der Werbung richtig gedeutet (trotz hoher Werbung gescheitert)',
+        'Finanzielle Pointe („wiped out cost savings“) + Empfehlung (Marktforschung / glokale Strategie)'
+      ],
       steps: [
         'Initial objective: Standardization → economies of scale (low unit costs).',
         'Missing step: No local market research into Japanese taste preferences.',
@@ -1041,7 +981,7 @@ window.WGIData.tasksBySubject.wgi = [
     cefr: 'C1',
     bilingual: true,
     topic: 'BPE 7: CSR & Global Supply Chains (C1)',
-    type: 'mc',
+    type: 'open',
     operator: 'Analyze Stance & Context',
     title: 'Detecting C1 Author Stance: Supply-Chain Laws—Milestone or Bureaucracy Trap?',
     titleDe: 'C1-Autorenhaltung erkennen: ESG-Lieferkettengesetze – Fortschritt oder Bürokratie-Falle?',
@@ -1116,38 +1056,23 @@ window.WGIData.tasksBySubject.wgi = [
       germanSummary:
         'Lieferkettengesetze wurden mit dem Ziel erlassen, Menschenrechtsverletzungen zu stoppen, und als Meilenstein gefeiert. Doch trotz guter Absicht führen sie laut Studien oft nur zu bürokratischem Abhaken, überlasten europäische Mittelständler und bringen große Konzerne dazu, sich aus Risikoregionen einfach zurückzuziehen, statt dort Missstände zu beheben.'
     },
-    prompt: 'Which statement most accurately captures the author’s nuanced stance and main argument in this C1 passage?',
-    promptDe: 'Welche Aussage trifft die differenzierte Haltung (stance) und Argumentation des Autors im C1-Text genau?',
-    options: [
-      {
-        text: 'The author celebrates mandatory supply-chain laws unreservedly as a historic breakthrough that eliminates human-rights abuses.',
-        textDe: 'Der Autor feiert Lieferkettengesetze uneingeschränkt als historischen Durchbruch, weil sie Menschenrechtsverletzungen beseitigen.',
-        why: 'Classic C1 trap! Missing "Ostensibly" and "widely touted as" mistakes quoted praise for the author’s own opinion.',
-        whyDe: 'Klassische C1-Falle! Wer „Ostensibly“ und „widely touted as“ überliest, hält die zitierte Lobeshymne für die Meinung des Autors!'
-      },
-      {
-        text: 'While acknowledging the laws’ good intentions, the author warns that they often create superficial bureaucracy, overload European SMEs, and incentivize harmful divestment from poor regions.',
-        textDe: 'Der Autor erkennt die gute Absicht an, kritisiert aber Bürokratie, Überlastung von KMU und schädlichen Rückzug aus armen Regionen.',
-        why: 'Spot on! Captures both the measured tone ("noble intentions" vs. "degenerate into") and all three empirical critiques.',
-        whyDe: 'Exakt getroffen! Tonfall und alle drei Kritikpunkte sind präzise erfasst.'
-      },
-      {
-        text: 'The author argues that human rights in global supply chains should be ignored altogether because ethical business is impossible.',
-        textDe: 'Der Autor fordert, Menschenrechte komplett zu ignorieren, weil ethisches Wirtschaften unmöglich sei.',
-        why: 'Too extreme! The author critiques flawed implementation—not the goal of "investing in better working conditions".',
-        whyDe: 'Zu extrem! Der Autor kritisiert die schlechte praktische Wirkung, nicht das Ziel besserer Arbeitsbedingungen.'
-      },
-      {
-        text: 'According to the text, medium-sized European suppliers benefit most while large multinationals carry the heaviest burden.',
-        textDe: 'Laut Text profitieren vor allem mittelständische europäische Zulieferer, während große Konzerne stark benachteiligt werden.',
-        why: 'Reversed! "disproportionately burdening medium-sized European suppliers" means SMEs suffer the heaviest relative load.',
-        whyDe: 'Genau falsch herum! Gerade mittelständische Zulieferer werden überproportional belastet.'
-      }
-    ],
-    correctIndex: 1,
+    prompt: 'Analyze the author’s stance toward mandatory supply-chain due-diligence laws (paying close attention to C1 distancing cues like "ostensibly" and "widely touted as") and summarize the three unintended negative effects highlighted in the passage.',
+    promptDe: 'Analysiere die Haltung des Autors gegenüber Lieferkettengesetzen (achte auf C1-Distanzsignale wie „ostensibly“ und „widely touted as“) und fasse die drei unbeabsichtigten negativen Folgen im Text zusammen.',
     solution: {
-      shortAnswer: 'Correct answer: B. The author takes a skeptical, nuanced stance: acknowledging good intentions while criticizing box-ticking bureaucracy, disproportionate SME burdens, and counterproductive divestment.',
-      shortAnswerDe: 'Richtig ist B: Der Autor würdigt die Absicht, warnt aber vor Bürokratie („box-ticking“), KMU-Überlastung und kontraproduktivem Rückzug (Divestment).',
+      shortAnswer: 'Stance: Skeptical and nuanced—the author acknowledges the laws’ "noble intentions" but distances themselves from supporters’ praise ("ostensibly", "widely touted as").\n\nThree unintended effects: (1) compliance degenerates into superficial paperwork ("box-ticking exercises"), (2) medium-sized European suppliers carry a disproportionate compliance burden, and (3) large MNCs abruptly divest from vulnerable developing regions instead of improving working conditions on the ground.',
+      shortAnswerDe: 'Autorenhaltung: Kritisch-differenziert – gute Absichten werden anerkannt, aber über „ostensibly“ und „widely touted as“ distanziert sich der Autor klar von der Euphorie.\n\nDrei Nebenwirkungen: (1) bloßes bürokratisches Abhaken („box-ticking“), (2) überproportionale Belastung mittelständischer europäischer Zulieferer, (3) abrupter Rückzug (Divestment) großer Konzerne aus verletzlichen Entwicklungsregionen statt Verbesserungen vor Ort.',
+      checklist: [
+        'Nuanced skeptical stance identified (neither blind praise nor rejection of human rights)',
+        'C1 distancing signals cited and explained ("ostensibly", "widely touted as", "Notwithstanding")',
+        'All three empirical drawbacks accurately extracted (box-ticking, disproportionate SME burden, abrupt divestment from developing regions)',
+        'Counterproductive irony pointed out (divestment harms the very developing regions the law aimed to help)'
+      ],
+      checklistDe: [
+        'Kritisch-differenzierte Autorenhaltung erkannt (kein blindes Lob, aber auch keine Ablehnung von Menschenrechten)',
+        'C1-Distanzsignale belegt („ostensibly“, „widely touted as“, „Notwithstanding“)',
+        'Alle drei Kritikpunkte sauber herausgearbeitet (Bürokratie, KMU-Last, abrupter Rückzug)',
+        'Kontraproduktive Ironie benannt (Rückzug schadet den armen Regionen statt Bedingungen zu verbessern)'
+      ],
       steps: [
         'Spot C1 distancing cues immediately: "Ostensibly" and "widely touted as" tell you the praise in sentence 1 is NOT the author’s verdict.',
         'Follow "Notwithstanding" in sentence 2 to locate the author’s real thesis.',
@@ -1289,8 +1214,8 @@ window.WGIData.tasksBySubject.wgi = [
     cefr: 'C1+',
     bilingual: true,
     topic: 'VWL: Monetary Policy & Business Cycles (C1+)',
-    type: 'mc',
-    operator: 'Infer & Analyze',
+    type: 'open',
+    operator: 'Analyze & Explain',
     title: 'C1+ If-less Conditionals: The Central Bank’s Balancing Act (Inflation vs. Recession)',
     titleDe: 'C1+ Bedingung ohne „if“: Der Drahtseilakt der Zentralbank (Inflation vs. Rezession)',
     context: {
@@ -1371,38 +1296,23 @@ window.WGIData.tasksBySubject.wgi = [
       germanSummary:
         'Zentralbanken stecken in einem Dilemma: Erhöhen sie die Zinsen zu stark für Preisstabilität, droht der schwachen Konjunktur eine tiefe Rezession. Senken sie die Zinsen zu früh, droht die Inflation dauerhaft aus dem Ruder zu laufen. Erschwert wird das Ganze dadurch, dass Zinsänderungen erst mit langer, ungewisser Verzögerung in der Wirtschaft ankommen.'
     },
-    prompt: 'According to the passage, why do “time lags” make the central bank’s balancing act especially hazardous?',
-    promptDe: 'Warum machen die „time lags“ (Zeitverzögerungen) den Drahtseilakt der Zentralbank laut Text besonders schwierig?',
-    options: [
-      {
-        text: 'Because interest-rate changes have no measurable effect on either inflation or economic growth.',
-        textDe: 'Weil Zinsänderungen überhaupt keine Wirkung auf Inflation oder Wirtschaftswachstum haben.',
-        why: 'False! The text states adjustments "take effect only after considerable… time lags"—they DO work, just slowly.',
-        whyDe: 'Falsch! Sie wirken durchaus, aber erst nach erheblicher Verzögerung.'
-      },
-      {
-        text: 'Because policymakers must act today while the full impact on growth and inflation materializes much later and unpredictably, making over- or under-correction hard to detect in time.',
-        textDe: 'Weil Entscheidungen heute getroffen werden müssen, ihre volle Wirkung aber erst viel später und schwer planbar eintritt.',
-        why: 'Masterful inference! Exactly why "time lags" compound both risks (recession vs. resurgent inflation).',
-        whyDe: 'Meisterhaft erfasst! Genau deshalb verschärfen („compounded by“) die Time Lags das Risiko beider Fehler.'
-      },
-      {
-        text: 'Because central banks are legally required to wait until a recession begins before raising rates.',
-        textDe: 'Weil die Zentralbank Zinsen immer erst nach einer Rezession erhöhen darf.',
-        why: 'False! Not stated anywhere—and rates are cut, not raised, during recessions.',
-        whyDe: 'Falsch! Steht nicht im Text und wäre geldpolitisch genau falsch herum.'
-      },
-      {
-        text: 'Because households immediately mistake interest-rate cuts for higher income taxes.',
-        textDe: 'Weil private Haushalte Zinssenkungen sofort mit höheren Steuern verwechseln.',
-        why: 'False! Taxes are not mentioned anywhere in the passage.',
-        whyDe: 'Falsch! Steuern werden im gesamten Absatz gar nicht erwähnt.'
-      }
-    ],
-    correctIndex: 1,
+    prompt: 'Analyze the two opposing risks central bankers face according to the passage (unpacking the C1+ conditionals "Were they to…" and "should they…"), and explain why “considerable and unpredictable time lags” make this balancing act especially hazardous.',
+    promptDe: 'Analysiere die beiden gegensätzlichen Risiken der Zentralbank im Text (entschlüssele die C1+-Inversionen „Were they to…“ und „should they…“) und erkläre, warum „considerable and unpredictable time lags“ diesen Drahtseilakt besonders riskant machen.',
     solution: {
-      shortAnswer: 'Correct answer: B. Because monetary policy acts with "considerable and unpredictable time lags", central bankers cannot see right away whether they have over-tightened (causing recession) or loosened too soon (reigniting inflation).',
-      shortAnswerDe: 'Richtig ist B: Durch lange, schwer planbare Wirkungsverzögerungen erkennen Zentralbanken erst viel zu spät, ob sie zu stark gebremst oder zu früh gelockert haben.',
+      shortAnswer: 'Risk 1 (Over-tightening): Raising interest rates too aggressively to fight inflation could tip an already sluggish economy into a deep recession.\nRisk 2 (Premature easing): Cutting interest rates too early before core inflation is anchored could cause inflation expectations to become unmoored (fueling wage-price spirals).\nRole of time lags: Because monetary adjustments take effect only after long, unpredictable delays, policymakers must act today without seeing the full consequences until much later—making it extremely difficult to detect over- or under-correction in time.',
+      shortAnswerDe: 'Risiko 1 (Zu stark straffen): Zu aggressive Zinserhöhungen können eine ohnehin schwache Konjunktur in eine tiefe Rezession drücken.\nRisiko 2 (Zu früh senken): Verfrühte Zinssenkungen lassen Inflationserwartungen aus dem Ruder laufen (Lohn-Preis-Spirale).\nRolle der Time Lags: Weil Zinsänderungen erst verzögert und unvorhersehbar wirken, steuert die Zentralbank wie im Nebel und merkt erst viel zu spät, ob sie zu stark gebremst oder zu früh gelockert hat.',
+      checklist: [
+        'Risk 1 decoded accurately ("Were they to tighten…" = aggressive rate hikes → deep recession)',
+        'Risk 2 decoded accurately ("should they cut prematurely…" = early rate cuts → unmoored inflation expectations)',
+        'Impact of time lags explained clearly (delayed, unpredictable transmission prevents timely course correction)',
+        'Connected to macroeconomic goal conflict (price stability vs. growth / employment)'
+      ],
+      checklistDe: [
+        'Risiko 1 korrekt entschlüsselt (zu starke Zinserhöhungen → tiefe Rezession)',
+        'Risiko 2 korrekt entschlüsselt (zu frühe Zinssenkungen → entgleisende Inflationserwartungen)',
+        'Wirkung der Time Lags klar erklärt (verzögerte Wirkung erschwert rechtzeitige Korrektur)',
+        'Verknüpfung zum Magischen Viereck (Preisniveaustabilität vs. Wachstum/Beschäftigung)'
+      ],
       steps: [
         'Decode both C1+ if-less conditionals: "Were they to tighten…" (= If they tightened) vs. "should they cut…" (= If they cut).',
         'Note "compounded by" (= worsened by): delayed transmission turns steering the economy into piloting a supertanker in fog.',

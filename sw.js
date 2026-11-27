@@ -1,20 +1,20 @@
-const CACHE_NAME = 'wgi-lern-coach-v2';
+const CACHE_NAME = 'wgi-lern-coach-v3';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './assets/icon.svg',
-  './css/style.css',
-  './js/storage.js',
-  './js/speech.js',
-  './js/engine.js',
-  './js/app.js',
-  './data/subjects.js',
-  './data/wgi.js',
-  './data/mathe.js',
-  './data/pvm.js',
-  './data/it.js',
-  './data/bio.js'
+  './css/style.css?v=20261127_v3',
+  './js/storage.js?v=20261127_v3',
+  './js/speech.js?v=20261127_v3',
+  './js/engine.js?v=20261127_v3',
+  './js/app.js?v=20261127_v3',
+  './data/subjects.js?v=20261127_v3',
+  './data/wgi.js?v=20261127_v3',
+  './data/mathe.js?v=20261127_v3',
+  './data/pvm.js?v=20261127_v3',
+  './data/it.js?v=20261127_v3',
+  './data/bio.js?v=20261127_v3'
 ];
 
 self.addEventListener('install', (event) => {
@@ -31,23 +31,21 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Network-First: Always load newest GitHub Pages updates immediately; fall back to cache only when offline
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || networkFetch;
-    })
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.status === 200) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });

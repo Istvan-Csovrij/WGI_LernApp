@@ -39,9 +39,9 @@ window.WGIData.tasksBySubject.bio = [
     id: 'bio-2',
     level: 'schwer',
     topic: 'Genregulation: Operon-Modell',
-    type: 'mc',
+    type: 'open',
     operator: 'Erklären Sie',
-    title: 'Substratinduktion beim lac-Operon: Was passiert, wenn Laktose vorhanden ist?',
+    title: 'Substratinduktion beim lac-Operon: Wie schaltet Laktose die Gene ein?',
     context: {
       lang: 'de',
       passage:
@@ -51,28 +51,15 @@ window.WGIData.tasksBySubject.bio = [
       sentences: [],
       germanSummary: ''
     },
-    prompt: 'Welcher molekulare Mechanismus schaltet die Strukturgene des lac-Operons EIN, sobald Laktose vorhanden ist?',
-    options: [
-      {
-        text: 'Laktose bindet direkt an den Promotor und ersetzt die RNA-Polymerase.',
-        why: 'Falsch! Die RNA-Polymerase wird immer benötigt; Laktose bindet an das Repressorprotein, nicht an den Promotor.'
-      },
-      {
-        text: 'Laktose (Induktor) bindet an das aktive Repressorprotein, verändert dessen Raumstruktur (allosterisch), sodass es sich vom Operator löst und die RNA-Polymerase die Strukturgene ablesen kann.',
-        why: 'Exakt richtig! Struktur-Funktions-Prinzip perfekt auf den Punkt gebracht.'
-      },
-      {
-        text: 'Laktose aktiviert einen ursprünglich inaktiven Repressor, der dann den Operator blockiert.',
-        why: 'Falsch! Das wäre Endproduktrepression (z. B. beim Tryptophan-Operon), die Gene ABSCHALTET – nicht einschaltet!'
-      },
-      {
-        text: 'Das Regulatorgen wird durch Laktose zerstört.',
-        why: 'Falsch! Das Regulatorgen bleibt intakt und wird weiter abgelesen.'
-      }
-    ],
-    correctIndex: 1,
+    prompt: 'Erkläre den molekularen Ablauf der Substratinduktion beim lac-Operon – einmal OHNE Laktose und einmal MIT Laktose (unter Verwendung der Fachbegriffe Regulatorgen, Repressor, Operator, Promotor, RNA-Polymerase, Strukturgene).',
     solution: {
-      shortAnswer: 'Richtig ist B: Laktose wirkt als Induktor, inaktiviert den Repressor durch Konformationsänderung, macht den Operator frei und ermöglicht die Transkription der Laktose-abbauenden Enzyme.',
+      shortAnswer: 'Ohne Laktose blockiert der aktive Repressor am Operator die RNA-Polymerase (Gene AUS). Sobald Laktose vorhanden ist, bindet sie als Induktor an den Repressor, verändert dessen Raumstruktur (allosterisch), sodass er sich vom Operator löst → die RNA-Polymerase liest die Strukturgene ab → Laktose-abbauende Enzyme werden gebildet (Gene AN).',
+      checklist: [
+        'Zustand OHNE Laktose erklärt (aktiver Repressor bindet an Operator → RNA-Polymerase blockiert)',
+        'Rolle der Laktose als Induktor beschrieben (Bindung an Repressor → allosterische Konformationsänderung)',
+        'Folge korrekt abgeleitet (Repressor löst sich vom Operator → RNA-Polymerase startet am Promotor und transkribiert Strukturgene)',
+        'Biologischen Sinn / Rückkopplung erwähnt (Energieersparnis; nach Abbau der Laktose schaltet sich das Operon wieder ab)'
+      ],
       steps: [
         'Ohne Laktose: Regulatorgen bildet aktiven Repressor → bindet an Operator → blockiert RNA-Polymerase → keine Enzymproduktion (Energiesparen!).',
         'Mit Laktose: Laktose (genauer Allolaktose) bindet an den Repressor → räumliche Struktur ändert sich (Schlüssel-Schloss-Prinzip passt nicht mehr zum Operator).',

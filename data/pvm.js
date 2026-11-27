@@ -37,8 +37,8 @@ window.WGIData.tasksBySubject.pvm = [
     id: 'pvm-2',
     level: 'schwer',
     topic: 'BPE 5: Geldanlage in Anleihen',
-    type: 'mc',
-    operator: 'Begründen Sie',
+    type: 'open',
+    operator: 'Erklären & Begründen Sie',
     title: 'Zinsänderungsrisiko: Was passiert mit dem Anleihekurs, wenn die Marktzinsen steigen?',
     context: {
       lang: 'de',
@@ -49,28 +49,15 @@ window.WGIData.tasksBySubject.pvm = [
       sentences: [],
       germanSummary: ''
     },
-    prompt: 'Wie reagiert der Börsenkurs deiner bestehenden 2-%-Anleihe – und warum?',
-    options: [
-      {
-        text: 'Der Kurs deiner Anleihe steigt, weil Zinsen generell gut für Anleihen sind.',
-        why: 'Falsch! Warum sollte jemand mehr für 2 % zahlen, wenn es neu 4 % gibt?'
-      },
-      {
-        text: 'Der Kurs deiner Anleihe sinkt deutlich, weil sie im Vergleich zu neuen 4-%-Anleihen unattraktiv ist und nur über einen Preisabschlag (Kurs unter 100 %) verkäuflich bleibt.',
-        why: 'Exakt richtig! Steigende Marktzinsen → fallende Anleihekurse (Schaukel-Effekt!).'
-      },
-      {
-        text: 'Der Kurs bleibt immer exakt bei 100 %, weil die Rückzahlung am Ende garantiert ist.',
-        why: 'Falsch! Die Rückzahlung zu 100 % gilt erst am ENDE der Laufzeit (in 8 Jahren) – zwischendurch schwankt der Börsenkurs stark!'
-      },
-      {
-        text: 'Der Nominalzins deiner Anleihe wird automatisch auf 4 % erhöht.',
-        why: 'Falsch! Bei einer festverzinslichen Anleihe bleibt der Kupon (2 %) über die gesamte Laufzeit fest.'
-      }
-    ],
-    correctIndex: 1,
+    prompt: 'Erkläre selbstständig, wie der Börsenkurs deiner bestehenden 2-%-Anleihe auf den Zinsanstieg reagiert, begründe diesen Zusammenhang ökonomisch und erkläre den Unterschied zwischen vorzeitigem Verkauf und Halten bis zur Endfälligkeit.',
     solution: {
-      shortAnswer: 'Richtig ist B: Steigen die Marktzinsen, FALLEN die Kurse bestehender festverzinslicher Anleihen (Zinsänderungsrisiko).',
+      shortAnswer: 'Der Börsenkurs deiner bestehenden 2-%-Anleihe SINKT deutlich unter 100 % (Zinsänderungsrisiko), weil neue Anleihen 4 % bieten und deine alte Anleihe nur über einen Preisabschlag verkäuflich bleibt. Hältst du sie jedoch bis zur Endfälligkeit (8 Jahre), erhältst du trotzdem 100 % des Nennwerts zurück (sofern der Emittent zahlungsfähig bleibt).',
+      checklist: [
+        'Richtung klar benannt: Steigende Marktzinsen führen zu FALLENDEN Kursen bestehender Anleihen',
+        'Ökonomische Begründung: Käufer erhalten neu 4 % statt 2 % → alte Anleihe ist unattraktiv und nur über Kursabschlag unter 100 % verkäuflich',
+        'Hinweis auf festen Kupon: Der Nominalzins (2 %) ändert sich bei einer festverzinslichen Anleihe nicht',
+        'Unterschied klar erklärt: Kursverlust tritt real nur bei vorzeitigem Verkauf auf; bei Halten bis Endfälligkeit erfolgt Rückzahlung zu 100 %'
+      ],
       steps: [
         'Vergleich aus Sicht eines Käufers: Neue Anleihen zahlen 4 % Zins, deine alte zahlt nur 2 % (also 2 Prozentpunkte weniger pro Jahr, 8 Jahre lang!).',
         'Damit dir überhaupt jemand deine alte Anleihe abkauft, muss ihr Preis (Kurs) so weit unter 100 % fallen, dass der spätere Kursgewinn bis zur Rückzahlung zu 100 % den Zinsnachteil ausgleicht.',

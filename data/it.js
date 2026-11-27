@@ -39,32 +39,20 @@ window.WGIData.tasksBySubject.it = [
     id: 'it-2',
     level: 'schwer',
     topic: 'Datenbanken: Normalisierung (1.–3. NF)',
-    type: 'mc',
-    operator: 'Analysieren Sie',
-    title: 'Welche Normalform ist verletzt – und welche Anomalie entsteht?',
+    type: 'open',
+    operator: 'Analysieren & Überführen Sie',
+    title: 'Welche Normalform ist verletzt – und wie normalisierst du die Tabelle sauber?',
     code: 'Tabelle BESTELLUNG:\nBestellNr (PK) | KundenNr | KundenName | KundenPLZ | KundenOrt | Gesamtbetrag\n1001           | 42       | Meier GmbH | 74321     | Bietigheim| 1.250,00 €\n1002           | 42       | Meier GmbH | 74321     | Bietigheim|   890,00 €',
-    prompt: 'Welche Normalform ist in dieser Tabelle (bei einfachem Primärschlüssel BestellNr) primär verletzt – und was ist die Folge?',
-    options: [
-      {
-        text: '1. Normalform, weil der KundenName ein Leerzeichen enthält.',
-        why: 'Falsch! „Meier GmbH“ ist ein atomarer Firmenname. Die 1. NF ist hier erfüllt (keine Mehrfachwerte in einer Zelle).'
-      },
-      {
-        text: '2. Normalform, weil BestellNr ein zusammengesetzter Schlüssel ist.',
-        why: 'Falsch! BestellNr ist ein einfacher (einteiliger) Primärschlüssel – bei einteiligem PK ist die 2. NF automatisch erfüllt!'
-      },
-      {
-        text: '3. Normalform, weil transitive Abhängigkeiten bestehen (BestellNr → KundenNr → KundenName, KundenPLZ → KundenOrt), was zu Redundanzen und Änderungsanomalien führt.',
-        why: 'Volltreffer! Wenn die Meier GmbH umzieht, müsste jede einzelne Bestellung geändert werden – sonst entstehen widersprüchliche Daten.'
-      },
-      {
-        text: 'Keine Normalform ist verletzt; die Tabelle ist optimal aufgebaut.',
-        why: 'Falsch! Die Kundendaten wiederholen sich bei jeder Bestellung derselben Kundin (Redundanz!).'
-      }
-    ],
-    correctIndex: 2,
+    prompt: 'Prüfe schrittweise die 1., 2. und 3. Normalform für diese Tabelle. Benenne die verletzte Normalform, erkläre die entstehende Anomalie und gib das bereinigte Tabellenmodell (inkl. PK & FK) in der 3. Normalform an.',
     solution: {
-      shortAnswer: 'Richtig ist C: Die 3. Normalform ist verletzt (transitive Abhängigkeiten zwischen Nicht-Schlüsselattributen). Lösung: Auslagern in eigene Tabellen KUNDE (und ggf. ORT).',
+      shortAnswer: 'Verletzt ist die 3. Normalform (transitive Abhängigkeiten: BestellNr → KundenNr → KundenName/PLZ und KundenPLZ → KundenOrt).\n\nLösung in 3. NF:\n• BESTELLUNG(BestellNr PK, KundenNr FK, Gesamtbetrag)\n• KUNDE(KundenNr PK, KundenName, PLZ FK)\n• ORT(PLZ PK, Ortsname)',
+      checklist: [
+        '1. NF geprüft & begründet (erfüllt, da alle Attribute atomar sind)',
+        '2. NF geprüft & begründet (erfüllt, da BestellNr ein einfacher, einteiliger Primärschlüssel ist)',
+        '3. NF als verletzt erkannt (transitive Abhängigkeiten zwischen Nicht-Schlüsselattributen)',
+        'Redundanz / Änderungsanomalie am Beispiel erklärt (Umzug der Meier GmbH erfordert Mehrfachänderung)',
+        'Sauberes Tabellenschema in 3. NF mit Primär- (PK) und Fremdschlüsseln (FK) angegeben'
+      ],
       steps: [
         '1. NF prüfen: Sind alle Felder atomar (ein Wert pro Zelle)? Ja → 1. NF erfüllt.',
         '2. NF prüfen: Ist der Primärschlüssel zusammengesetzt? Nein, BestellNr ist alleiniger PK → 2. NF automatisch erfüllt!',
@@ -74,7 +62,7 @@ window.WGIData.tasksBySubject.it = [
       contextAnalysis:
         'Merke dir den Schnelltest für die 3. Normalform: „Hängt ein Feld wirklich vom Schlüssel (BestellNr) ab – oder eigentlich von einem anderen Feld in derselben Zeile (KundenNr)?“ Wenn letzteres gilt → eigene Tabelle mit Fremdschlüssel!',
       examTrap:
-        'Viele kreuzen reflexartig „2. Normalform“ an, ohne zu prüfen, ob der Primärschlüssel überhaupt aus ZWEI Spalten besteht. Merke: Ohne zusammengesetzten Primärschlüssel kann die 2. NF nicht verletzt sein!'
+        'Viele nennen reflexartig „2. Normalform“, ohne zu prüfen, ob der Primärschlüssel überhaupt aus ZWEI Spalten besteht. Merke: Ohne zusammengesetzten Primärschlüssel kann die 2. NF nicht verletzt sein!'
     }
   },
   {

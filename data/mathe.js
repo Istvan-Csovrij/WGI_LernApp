@@ -41,21 +41,20 @@ window.WGIData.tasksBySubject.mathe = [
     id: 'mathe-2',
     level: 'schulniveau',
     topic: 'Vektorgeometrie: Orthogonalität',
-    type: 'mc',
-    operator: 'Prüfen Sie',
+    type: 'open',
+    operator: 'Berechnen & Begründen Sie',
     tools: 'Ohne Hilfsmittel (Teil A)',
     title: 'Wann stehen zwei Vektoren im Raum senkrecht aufeinander?',
     formula: 'a = ( 2 | -3 | 4 )   und   b = ( 5 | k | 1 )',
-    prompt: 'Für welchen Wert von k stehen die beiden Vektoren a und b orthogonal (im 90°-Winkel) zueinander?',
-    options: [
-      { text: 'k = 4', why: 'Check: 2·5 + (-3)·4 + 4·1 = 10 - 12 + 4 = 2 ≠ 0.' },
-      { text: 'k = 14/3', why: 'Exakt! 2·5 + (-3)·k + 4·1 = 0 ⇒ 14 - 3k = 0 ⇒ k = 14/3.' },
-      { text: 'k = -14/3', why: 'Vorzeichenfehler! Aus 14 - 3k = 0 folgt +3k = 14, also k = +14/3.' },
-      { text: 'k = 2', why: 'Check: 10 - 6 + 4 = 8 ≠ 0.' }
-    ],
-    correctIndex: 1,
+    prompt: 'Bestimme rechnerisch den Wert für k, sodass die beiden Vektoren a und b orthogonal (im 90°-Winkel) zueinander stehen. Notiere deinen vollständigen Rechenweg.',
     solution: {
-      shortAnswer: 'Richtig ist k = 14/3 (≈ 4,67).',
+      shortAnswer: 'k = 14/3 (≈ 4,67). Nur für diesen Wert ist das Skalarprodukt a · b = 0.',
+      checklist: [
+        'Orthogonalitätsbedingung aufgestellt: Skalarprodukt a · b = 0',
+        'Komponenten korrekt multipliziert & addiert: 2·5 + (-3)·k + 4·1 = 0',
+        'Sauber zusammengefasst: 14 - 3k = 0',
+        'Korrekt nach k aufgelöst (ohne Vorzeichenfehler): k = 14/3'
+      ],
       steps: [
         'Bedingung für Orthogonalität (90°-Winkel): Das Skalarprodukt a · b muss gleich 0 sein.',
         'Skalarprodukt aufstellen: 2 · 5 + (-3) · k + 4 · 1 = 0.',
@@ -104,21 +103,20 @@ window.WGIData.tasksBySubject.mathe = [
     id: 'mathe-4',
     level: 'schwer',
     topic: 'Stochastik: Bedingte Wahrscheinlichkeit',
-    type: 'mc',
+    type: 'open',
     operator: 'Ermitteln Sie',
     tools: 'WTR erlaubt',
-    title: 'Vierfeldertafel & bedingte Wahrscheinlichkeit sauber unterscheiden',
+    title: 'Vierfeldertafel & bedingte Wahrscheinlichkeit sauber berechnen',
     formula: 'In einer J1-Stufe wählen 60 % WGI (W), 40 % klassisches WG.\nUnter den WGI-Schülern bestehen 90 % eine Englisch-Zusatzprüfung (E).\nUnter den übrigen WG-Schülern bestehen 70 % diese Prüfung.',
-    prompt: 'Wie groß ist die Wahrscheinlichkeit P_E(W), dass eine zufällig ausgewählte Person, die die Prüfung BESTANDEN hat, aus dem WGI-Profil stammt?',
-    options: [
-      { text: '54,0 % (0,54)', why: 'Falsch! 0,60 · 0,90 = 0,54 ist P(W ∩ E) (beides gleichzeitig), aber gefragt ist die BEDINGTE Wahrscheinlichkeit P_E(W)!' },
-      { text: '90,0 % (0,90)', why: 'Falsch herum! 90 % ist P_W(E) (Wahrscheinlichkeit zu bestehen, WENN man im WGI ist) – nicht P_E(W)!' },
-      { text: '65,9 % (ca. 0,6585)', why: 'Genau richtig! P(E) = 0,6·0,9 + 0,4·0,7 = 0,54 + 0,28 = 0,82 ⇒ P_E(W) = 0,54 / 0,82 ≈ 0,6585.' },
-      { text: '82,0 % (0,82)', why: 'Falsch! 0,82 ist die Gesamtwahrscheinlichkeit P(E), dass überhaupt bestanden wird – das gehört in den Nenner.' }
-    ],
-    correctIndex: 2,
+    prompt: 'Berechne die Wahrscheinlichkeit P_E(W), dass eine zufällig ausgewählte Person, die die Prüfung BESTANDEN hat, aus dem WGI-Profil stammt. Notiere den Rechenweg (z. B. über Pfadregeln oder Vierfeldertafel).',
     solution: {
-      shortAnswer: 'Richtig ist ca. 65,9 % (exakt 54/82 = 27/41 ≈ 0,6585).',
+      shortAnswer: 'P_E(W) = 0,54 / 0,82 = 27/41 ≈ 0,6585 (ca. 65,9 %).',
+      checklist: [
+        'Formel für bedingte Wahrscheinlichkeit korrekt angesetzt: P_E(W) = P(W ∩ E) / P(E)',
+        'Zähler berechnet: P(W ∩ E) = 0,60 · 0,90 = 0,54',
+        'Gesamtwahrscheinlichkeit P(E) über totale Wahrscheinlichkeit berechnet: 0,54 + 0,40·0,70 = 0,54 + 0,28 = 0,82',
+        'Quotient korrekt gebildet und in Prozent angegeben: 0,54 / 0,82 ≈ 65,9 %'
+      ],
       steps: [
         'Gesucht ist P_E(W) = P(W ∩ E) / P(E) (Satz von Bayes / umgekehrtes Baumdiagramm).',
         'Zähler P(W ∩ E): WGI UND bestanden = 0,60 · 0,90 = 0,54.',
