@@ -618,8 +618,12 @@
   /* ========================================================================
      3. STRUCTURED STUDY PLAN & EXAM COUNTDOWN VIEW
      ======================================================================== */
+  let editingDayKey = null;
+  let draftBlocks = [];
+
   function openPlanView() {
     currentView = { type: 'plan' };
+    editingDayKey = null;
     render();
   }
 
@@ -631,6 +635,11 @@
     const plan = window.WGIStorage.getWeeklyPlan();
     const exams = window.WGIStorage.getExams();
     const todayKey = getTodayDayKey();
+
+    const subjectOptionsHtml = (selectedId) =>
+      window.WGIData.subjects
+        .map((s) => `<option value="${s.id}" ${s.id === selectedId ? 'selected' : ''}>${s.icon} ${esc(s.shortTitle)}</option>`)
+        .join('') + `<option value="other" ${selectedId === 'other' ? 'selected' : ''}>📝 Eigenes Fach</option>`;
 
     mainEl.innerHTML = `
       <div class="view-header">
@@ -651,29 +660,96 @@
           <button class="chip ${planMeta.mode === 'standard' ? 'active' : ''}" data-plan-mode="standard">🎯 Standard (50–60 Min.)</button>
           <button class="chip ${planMeta.mode === 'intensiv' ? 'active' : ''}" data-plan-mode="intensiv">🔥 Klausur-Intensiv (75–90 Min.)</button>
         </div>
+        <div class="subject-control-group">
+          <button class="btn btn-secondary btn-sm" id="btnCopySyncLink" title="Aktuellen Lernplan & Fortschritt auf Handy oder iPad übertragen">
+            📲 Stand auf Handy / iPad übertragen
+          </button>
+        </div>
       </div>
 
       <div class="plan-grid">
         <section class="info-card">
           <h3>🗓️ Dein Wochenplan · ${esc(planMeta.label)}</h3>
-          <p class="muted-text">Jeder Lerntag besteht aus 2 klaren Blöcken (kurze 5-Min.-Pause dazwischen): erst gezieltes WGI-C1-Training, dann das Tages-Hauptfach.</p>
+          <p class="muted-text">Jeden Tag kannst du mit <strong>✏️ Bearbeiten</strong> komplett selbst anpassen (Themen, Fächer & Minuten) oder mit <strong>✨ Vorschlag</strong> passend zu deinen Klausuren & Schwächen automatisch erstellen lassen.</p>
           <div>
             ${plan
-              .map(
-                (day) => `
-                <div class="day-card ${day.dayKey === todayKey ? 'today' : ''} ${day.done ? 'done' : ''}">
-                  <label style="display:flex; gap:10px; align-items:flex-start; cursor:pointer; flex:1;">
-                    <input type="checkbox" data-plan-day="${day.dayKey}" ${day.done ? 'checked' : ''} style="margin-top:4px; accent-color:var(--green);" />
-                    <div>
-                      <strong>${esc(day.dayLabel)} ${day.dayKey === todayKey ? '<span class="badge badge-type">Heute</span>' : ''}</strong>
-                      <div style="font-size:0.86rem; color:var(--primary); margin-top:3px;">🌍 ${esc(day.warmup)}</div>
-                      <div style="font-size:0.86rem; color:var(--text-soft); margin-top:2px;">📚 ${esc(day.mainTask)}</div>
+              .map((day) => {
+                const isEditing = editingDayKey === day.dayKey;
+                const blocksHtml = day.blocks
+                  .map((b) => {
+                    const sub = getSubject(b.subjectId);
+                    const icon = sub ? sub.icon : '📝';
+                    return `
+                      <div class="day-block-item">
+                        <div>
+                          <span class="badge" style="margin-right:6px;">${icon} ${b.minutes} Min.</span>
+                          <span>${esc(b.text)}</span>
+                        </div>
+                        ${
+                          sub
+                            ? `<button class="btn btn-ghost btn-sm" data-jump-subject="${b.subjectId}" style="padding:4px 9px; font-size:0.78rem; white-space:nowrap;">Üben →</button>`
+                            : ''
+                        }
+                      </div>
+                    `;
+                  })
+                  .join('');
+
+                const editorHtml = isEditing
+                  ? `
+                    <div class="day-editor" id="dayEditorBox">
+                      <strong style="font-size:0.88rem;">✏️ ${esc(day.dayLabel)} individuell bearbeiten (Fach, Minuten & Thema):</strong>
+                      <div id="editorBlocksList">
+                        ${draftBlocks
+                          .map(
+                            (b, idx) => `
+                            <div class="editor-block-row" data-ed-row="${idx}">
+                              <select data-ed-sub="${idx}">${subjectOptionsHtml(b.subjectId)}</select>
+                              <input type="number" min="5" max="240" step="5" value="${b.minutes}" data-ed-min="${idx}" title="Minuten" />
+                              <input type="text" value="${esc(b.text)}" placeholder="Thema oder konkrete Aufgabe..." data-ed-text="${idx}" />
+                              <button class="icon-btn-sm" data-ed-remove="${idx}" title="Block entfernen">🗑️</button>
+                            </div>
+                          `
+                          )
+                          .join('')}
+                      </div>
+                      <div class="form-row-inline">
+                        <button class="btn btn-secondary btn-sm" id="btnAddDraftBlock">➕ Lernblock hinzufügen</button>
+                        <button class="btn btn-primary btn-sm" id="btnSaveDraftDay">💾 Speichern</button>
+                        <button class="btn btn-ghost btn-sm" id="btnCancelDraftDay">Abbrechen</button>
+                        ${
+                          day.isCustom
+                            ? `<button class="btn btn-ghost btn-sm" id="btnResetDraftDay">↩️ Standard</button>`
+                            : ''
+                        }
+                      </div>
                     </div>
-                  </label>
-                  <button class="btn btn-ghost btn-sm" data-jump-subject="${day.mainSubject}">Üben →</button>
-                </div>
-              `
-              )
+                  `
+                  : '';
+
+                return `
+                  <div class="day-card ${day.dayKey === todayKey ? 'today' : ''} ${day.done ? 'done' : ''}">
+                    <div class="day-card-header">
+                      <label style="display:flex; gap:10px; align-items:center; cursor:pointer;">
+                        <input type="checkbox" data-plan-day="${day.dayKey}" ${day.done ? 'checked' : ''} style="accent-color:var(--green);" />
+                        <strong>${esc(day.dayLabel)}</strong>
+                        ${day.dayKey === todayKey ? '<span class="badge badge-type">Heute</span>' : ''}
+                        <span class="badge">⏱️ ${day.totalMinutes} Min.</span>
+                        ${day.isCustom ? '<span class="badge badge-schulniveau">Angepasst</span>' : ''}
+                      </label>
+                      <div class="day-card-actions">
+                        <button class="btn btn-secondary btn-sm" data-smart-day="${day.dayKey}" title="Tagesplan automatisch nach Klausuren & Schwächen vorschlagen">
+                          ✨ Vorschlag
+                        </button>
+                        <button class="btn btn-ghost btn-sm" data-edit-day="${day.dayKey}" title="Themen & Zeiten selbst bearbeiten">
+                          ✏️ Bearbeiten
+                        </button>
+                      </div>
+                    </div>
+                    ${isEditing ? editorHtml : `<div class="day-blocks-list">${blocksHtml}</div>`}
+                  </div>
+                `;
+              })
               .join('')}
           </div>
         </section>
@@ -681,7 +757,7 @@
         <div style="display:flex; flex-direction:column; gap:16px;">
           <section class="info-card">
             <h3>⏰ Nächste Klausuren & Arbeiten</h3>
-            <p class="muted-text">Trag hier die nächsten Klausurtermine ein – dein Fokus auf der Startseite passt sich automatisch an.</p>
+            <p class="muted-text">Trag hier die nächsten Klausurtermine ein – dein Fokus und der ✨ Vorschlags-Generator passen sich automatisch an.</p>
             <div id="examList">
               ${
                 exams.length === 0
@@ -728,6 +804,14 @@
           </section>
 
           <section class="info-card">
+            <h3>📲 Privater Stand & Geräte-Wechsel</h3>
+            <p class="muted-text" style="margin-bottom:10px;">
+              Deine Einstellungen & Pläne bleiben <strong>100 % privat</strong> auf deinem Gerät (niemand sonst sieht sie). Um genau deinen Stand auf Handy, iPad oder Laptop weiterzunutzen, kopiere einfach deinen persönlichen Sync-Link:
+            </p>
+            <button class="btn btn-secondary btn-sm" id="btnCopySyncLinkCard">🔗 Persönlichen Sync-Link kopieren</button>
+          </section>
+
+          <section class="info-card">
             <h3>📊 Fortschritt nach Fach</h3>
             ${window.WGIData.subjects
               .map((s) => {
@@ -750,15 +834,49 @@
       </div>
     `;
 
+    function readDraftFromDom() {
+      const rows = mainEl.querySelectorAll('[data-ed-row]');
+      const out = [];
+      rows.forEach((row) => {
+        const idx = row.getAttribute('data-ed-row');
+        const sub = row.querySelector(`[data-ed-sub="${idx}"]`)?.value || 'wgi';
+        const mins = Number(row.querySelector(`[data-ed-min="${idx}"]`)?.value) || 20;
+        const txt = row.querySelector(`[data-ed-text="${idx}"]`)?.value || '';
+        out.push({ subjectId: sub, minutes: mins, text: txt });
+      });
+      return out;
+    }
+
+    const handleCopySyncLink = async () => {
+      try {
+        const code = window.WGIStorage.encodeSyncPayload();
+        const base = window.location.href.split('#')[0];
+        const syncUrl = `${base}#sync=${code}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(syncUrl);
+          showToast('🔗 Sync-Link kopiert! Einfach auf Handy/iPad öffnen (z. B. per WhatsApp an dich selbst).');
+        } else {
+          window.prompt('Diesen persönlichen Sync-Link kopieren und auf Handy/iPad öffnen:', syncUrl);
+        }
+      } catch (e) {
+        showToast('Sync-Link konnte nicht erstellt werden.');
+      }
+    };
+
     document.getElementById('btnBackHome').addEventListener('click', () => {
       currentView = { type: 'home' };
+      editingDayKey = null;
       render();
     });
+
+    document.getElementById('btnCopySyncLink').addEventListener('click', handleCopySyncLink);
+    document.getElementById('btnCopySyncLinkCard').addEventListener('click', handleCopySyncLink);
 
     mainEl.querySelectorAll('[data-plan-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const mode = btn.getAttribute('data-plan-mode');
         window.WGIStorage.update({ planIntensity: mode });
+        editingDayKey = null;
         renderPlanView();
       });
     });
@@ -769,6 +887,84 @@
         renderPlanView();
       });
     });
+
+    mainEl.querySelectorAll('[data-edit-day]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const dayKey = btn.getAttribute('data-edit-day');
+        if (editingDayKey === dayKey) {
+          editingDayKey = null;
+        } else {
+          const found = plan.find((d) => d.dayKey === dayKey);
+          editingDayKey = dayKey;
+          draftBlocks = found ? found.blocks.map((b) => ({ ...b })) : [{ subjectId: 'wgi', minutes: 25, text: '' }];
+        }
+        renderPlanView();
+      });
+    });
+
+    mainEl.querySelectorAll('[data-smart-day]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const dayKey = btn.getAttribute('data-smart-day');
+        const smartBlocks = window.WGIStorage.generateSmartDayBlocks(dayKey, getAllTasks());
+
+        // Optional: if Gemini API key is configured, let the user know it's tailored; works immediately offline/free!
+        window.WGIStorage.setDayBlocks(dayKey, smartBlocks);
+        editingDayKey = dayKey;
+        draftBlocks = smartBlocks.map((b) => ({ ...b }));
+        showToast('✨ Tagesplan passend zu Klausuren & Schwächen erstellt – du kannst ihn direkt anpassen!');
+        renderPlanView();
+      });
+    });
+
+    if (editingDayKey) {
+      const btnAdd = document.getElementById('btnAddDraftBlock');
+      const btnSave = document.getElementById('btnSaveDraftDay');
+      const btnCancel = document.getElementById('btnCancelDraftDay');
+      const btnReset = document.getElementById('btnResetDraftDay');
+
+      if (btnAdd) {
+        btnAdd.addEventListener('click', () => {
+          draftBlocks = readDraftFromDom();
+          draftBlocks.push({ subjectId: 'wgi', minutes: 25, text: '' });
+          renderPlanView();
+        });
+      }
+
+      mainEl.querySelectorAll('[data-ed-remove]').forEach((rmBtn) => {
+        rmBtn.addEventListener('click', () => {
+          const idx = Number(rmBtn.getAttribute('data-ed-remove'));
+          draftBlocks = readDraftFromDom().filter((_, i) => i !== idx);
+          if (draftBlocks.length === 0) draftBlocks.push({ subjectId: 'wgi', minutes: 20, text: '' });
+          renderPlanView();
+        });
+      });
+
+      if (btnSave) {
+        btnSave.addEventListener('click', () => {
+          const updated = readDraftFromDom();
+          window.WGIStorage.setDayBlocks(editingDayKey, updated);
+          editingDayKey = null;
+          showToast('💾 Tagesplan individuell gespeichert!');
+          renderPlanView();
+        });
+      }
+
+      if (btnCancel) {
+        btnCancel.addEventListener('click', () => {
+          editingDayKey = null;
+          renderPlanView();
+        });
+      }
+
+      if (btnReset) {
+        btnReset.addEventListener('click', () => {
+          window.WGIStorage.resetDayBlocks(editingDayKey);
+          editingDayKey = null;
+          showToast('↩️ Standard-Plan für diesen Tag wiederhergestellt.');
+          renderPlanView();
+        });
+      }
+    }
 
     mainEl.querySelectorAll('[data-jump-subject]').forEach((btn) => {
       btn.addEventListener('click', () => openSubject(btn.getAttribute('data-jump-subject'), 'tasks'));
@@ -1054,6 +1250,24 @@
     hideGlossaryPopover
   };
 
+  function checkIncomingSyncHash() {
+    if (!window.location.hash || !window.location.hash.startsWith('#sync=')) return;
+    const code = window.location.hash.slice('#sync='.length);
+    if (!code) return;
+    try {
+      if (confirm('📲 Möchtest du den übertragenen Lernplan & Fortschritt auf diesem Gerät übernehmen?')) {
+        window.WGIStorage.decodeAndApplySyncPayload(code);
+        showToast('✅ Lernplan & Fortschritt erfolgreich auf dieses Gerät übernommen!');
+      }
+    } catch (e) {
+      showToast('⚠️ Sync-Link konnte nicht gelesen werden.');
+    }
+    try {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch (e) {}
+  }
+
+  checkIncomingSyncHash();
   syncGlobalControls();
   bindGlobalEvents();
   render();

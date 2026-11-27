@@ -1,20 +1,20 @@
-const CACHE_NAME = 'wgi-lern-coach-v5';
+const CACHE_NAME = 'wgi-lern-coach-v6';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './assets/icon.svg',
-  './css/style.css?v=20261127_v5',
-  './js/storage.js?v=20261127_v5',
-  './js/speech.js?v=20261127_v5',
-  './js/engine.js?v=20261127_v5',
-  './js/app.js?v=20261127_v5',
-  './data/subjects.js?v=20261127_v5',
-  './data/wgi.js?v=20261127_v5',
-  './data/mathe.js?v=20261127_v5',
-  './data/pvm.js?v=20261127_v5',
-  './data/it.js?v=20261127_v5',
-  './data/bio.js?v=20261127_v5'
+  './css/style.css?v=20261127_v6',
+  './js/storage.js?v=20261127_v6',
+  './js/speech.js?v=20261127_v6',
+  './js/engine.js?v=20261127_v6',
+  './js/app.js?v=20261127_v6',
+  './data/subjects.js?v=20261127_v6',
+  './data/wgi.js?v=20261127_v6',
+  './data/mathe.js?v=20261127_v6',
+  './data/pvm.js?v=20261127_v6',
+  './data/it.js?v=20261127_v6',
+  './data/bio.js?v=20261127_v6'
 ];
 
 self.addEventListener('install', (event) => {
