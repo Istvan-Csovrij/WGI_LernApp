@@ -187,7 +187,7 @@
           </div>
           <h3>Lernplan & Fortschritt</h3>
           <p class="tile-desc">
-            Strukturierte 25-Minuten-Tagesblöcke, Klausur-Countdown und automatischer Schwächen-Radar für gezielte Wiederholung.
+            Strukturierte J1-Lernblöcke (35–90 Min. wählbar: Kompakt, Standard, Klausur-Intensiv), Klausur-Countdown & Schwächen-Radar.
           </p>
           <div class="tile-meta">
             <span>Woche: ${planDoneCount} / 7 abgehakt</span>
@@ -627,6 +627,7 @@
     hideGlossaryPopover();
     window.WGISpeech.stop();
 
+    const planMeta = window.WGIStorage.getPlanMeta();
     const plan = window.WGIStorage.getWeeklyPlan();
     const exams = window.WGIStorage.getExams();
     const todayKey = getTodayDayKey();
@@ -637,16 +638,25 @@
           <span style="font-size:2rem;">📅</span>
           <div>
             <h1>Strukturierter Lernplan & Klausur-Countdown</h1>
-            <p>Lieber täglich 25 konzentrierte Minuten als stundenlanges stressiges Büffeln.</p>
+            <p>${esc(planMeta.summary)}</p>
           </div>
         </div>
         <button class="btn btn-secondary btn-sm" id="btnBackHome">← Alle Hauptkacheln</button>
       </div>
 
+      <div class="subject-control-bar">
+        <div class="subject-control-group">
+          <span class="control-label">Lernumfang / Tag:</span>
+          <button class="chip ${planMeta.mode === 'kompakt' ? 'active' : ''}" data-plan-mode="kompakt">🌱 Kompakt (35–40 Min.)</button>
+          <button class="chip ${planMeta.mode === 'standard' ? 'active' : ''}" data-plan-mode="standard">🎯 Standard (50–60 Min.)</button>
+          <button class="chip ${planMeta.mode === 'intensiv' ? 'active' : ''}" data-plan-mode="intensiv">🔥 Klausur-Intensiv (75–90 Min.)</button>
+        </div>
+      </div>
+
       <div class="plan-grid">
         <section class="info-card">
-          <h3>🗓️ Dein Wochenplan (abgehakt für diese Woche)</h3>
-          <p class="muted-text">Jeder Lerntag startet mit einem kurzen WGI-Englisch-Kontext-Warmup (8–10 Min.), damit schwere Texte zur Routine werden.</p>
+          <h3>🗓️ Dein Wochenplan · ${esc(planMeta.label)}</h3>
+          <p class="muted-text">Jeder Lerntag besteht aus 2 klaren Blöcken (kurze 5-Min.-Pause dazwischen): erst gezieltes WGI-C1-Training, dann das Tages-Hauptfach.</p>
           <div>
             ${plan
               .map(
@@ -743,6 +753,14 @@
     document.getElementById('btnBackHome').addEventListener('click', () => {
       currentView = { type: 'home' };
       render();
+    });
+
+    mainEl.querySelectorAll('[data-plan-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-plan-mode');
+        window.WGIStorage.update({ planIntensity: mode });
+        renderPlanView();
+      });
     });
 
     mainEl.querySelectorAll('[data-plan-day]').forEach((cb) => {
