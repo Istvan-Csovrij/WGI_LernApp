@@ -1,6 +1,6 @@
 # WGI Lern-Coach · Klasse 12 (J1)
 
-Strukturierte, modular erweiterbare Lern-App für das **Wirtschaftsgymnasium – Profil Internationale Wirtschaft (WGI)** (Baden-Württemberg, BSZ Bietigheim-Bissingen / Ellental).
+Strukturierte, modular erweiterbare Lern-App für das **Wirtschaftsgymnasium – Profil Internationale Wirtschaft (WGI)** (Baden-Württemberg).
 
 ## Schwerpunkte
 - **🌍 Internationale Wirtschaft (Bilingual / Schwerpunkt):** Kein reines Vokabelpauken, sondern gezieltes Training für **schweres englisches Textverständnis, Kontext, logische Signalwörter, Satz-für-Satz-Aufschlüsselung** und BW-Operatoren.

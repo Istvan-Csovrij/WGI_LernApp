@@ -671,7 +671,7 @@
         <div style="display:flex; flex-direction:column; gap:16px;">
           <section class="info-card">
             <h3>⏰ Nächste Klausuren & Arbeiten</h3>
-            <p class="muted-text">Trag hier die nächsten Termine aus dem Ellental ein – dein Fokus auf der Startseite passt sich automatisch an.</p>
+            <p class="muted-text">Trag hier die nächsten Klausurtermine ein – dein Fokus auf der Startseite passt sich automatisch an.</p>
             <div id="examList">
               ${
                 exams.length === 0

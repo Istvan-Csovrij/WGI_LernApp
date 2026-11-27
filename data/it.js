@@ -42,7 +42,7 @@ window.WGIData.tasksBySubject.it = [
     type: 'open',
     operator: 'Analysieren & Überführen Sie',
     title: 'Welche Normalform ist verletzt – und wie normalisierst du die Tabelle sauber?',
-    code: 'Tabelle BESTELLUNG:\nBestellNr (PK) | KundenNr | KundenName | KundenPLZ | KundenOrt | Gesamtbetrag\n1001           | 42       | Meier GmbH | 74321     | Bietigheim| 1.250,00 €\n1002           | 42       | Meier GmbH | 74321     | Bietigheim|   890,00 €',
+    code: 'Tabelle BESTELLUNG:\nBestellNr (PK) | KundenNr | KundenName | KundenPLZ | KundenOrt | Gesamtbetrag\n1001           | 42       | Meier GmbH | 70173     | Stuttgart | 1.250,00 €\n1002           | 42       | Meier GmbH | 70173     | Stuttgart |   890,00 €',
     prompt: 'Prüfe schrittweise die 1., 2. und 3. Normalform für diese Tabelle. Benenne die verletzte Normalform, erkläre die entstehende Anomalie und gib das bereinigte Tabellenmodell (inkl. PK & FK) in der 3. Normalform an.',
     solution: {
       shortAnswer: 'Verletzt ist die 3. Normalform (transitive Abhängigkeiten: BestellNr → KundenNr → KundenName/PLZ und KundenPLZ → KundenOrt).\n\nLösung in 3. NF:\n• BESTELLUNG(BestellNr PK, KundenNr FK, Gesamtbetrag)\n• KUNDE(KundenNr PK, KundenName, PLZ FK)\n• ORT(PLZ PK, Ortsname)',
