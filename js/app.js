@@ -1,0 +1,947 @@
+/* ==========================================================================
+   WGIApp - Main Controller: 6-Tile Home Dashboard, Subject Views,
+   WGI English Context Strategy Guide, Weekly Study Plan & Settings Modal
+   ========================================================================== */
+(function () {
+  const esc = (s) => window.WGIEngine.escapeHtml(s);
+
+  let currentView = { type: 'home' }; // 'home' | 'subject' | 'plan' | 'review'
+  let activeSubjectTab = 'tasks'; // 'tasks' | 'guide'
+  let activeTopicFilter = 'all';
+  let activeTaskIndex = 0;
+
+  const mainEl = document.getElementById('appMain');
+  const footerStatsEl = document.getElementById('footerStats');
+  const toastEl = document.getElementById('toast');
+  const popoverEl = document.getElementById('glossaryPopover');
+  let toastTimer = null;
+
+  function getAllTasks() {
+    const out = [];
+    const bySub = window.WGIData.tasksBySubject || {};
+    window.WGIData.subjects.forEach((sub) => {
+      (bySub[sub.id] || []).forEach((t) => {
+        out.push({ ...t, subjectId: sub.id, subjectTitle: sub.shortTitle, subjectIcon: sub.icon });
+      });
+    });
+    return out;
+  }
+
+  function getSubject(subjectId) {
+    return window.WGIData.subjects.find((s) => s.id === subjectId);
+  }
+
+  function getSubjectStats(subjectId) {
+    const tasks = window.WGIData.tasksBySubject[subjectId] || [];
+    let verstanden = 0;
+    let review = 0;
+    tasks.forEach((t) => {
+      const st = window.WGIStorage.getTaskEntry(t.id).status;
+      if (st === 'verstanden') verstanden++;
+      if (st === 'unsicher' || st === 'nochmal') review++;
+    });
+    const pct = tasks.length ? Math.round((verstanden / tasks.length) * 100) : 0;
+    return { total: tasks.length, verstanden, review, pct };
+  }
+
+  function updateFooterStats() {
+    const all = getAllTasks();
+    let verstanden = 0;
+    let review = 0;
+    let bookmarked = 0;
+    all.forEach((t) => {
+      const e = window.WGIStorage.getTaskEntry(t.id);
+      if (e.status === 'verstanden') verstanden++;
+      if (e.status === 'unsicher' || e.status === 'nochmal') review++;
+      if (e.bookmarked) bookmarked++;
+    });
+    footerStatsEl.textContent = `${verstanden} / ${all.length} verstanden · ${review} im Schwächen-Radar · ${bookmarked} gemerkt`;
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2800);
+  }
+
+  function hideGlossaryPopover() {
+    popoverEl.classList.add('hidden');
+  }
+
+  function showGlossaryPopover(phrase, anchorEl, lang = 'en-GB') {
+    document.getElementById('popTerm').textContent = phrase.term;
+    document.getElementById('popRole').textContent = phrase.role || 'Kontext-Ausdruck';
+    document.getElementById('popMeaning').textContent = phrase.meaning || '';
+    document.getElementById('popContext').textContent = phrase.context || '';
+
+    const speakBtn = document.getElementById('popSpeakBtn');
+    speakBtn.onclick = () => window.WGISpeech.speak(phrase.term, lang);
+
+    popoverEl.classList.remove('hidden');
+
+    const rect = anchorEl.getBoundingClientRect();
+    const popRect = popoverEl.getBoundingClientRect();
+    let top = rect.bottom + 8;
+    let left = rect.left;
+    if (top + popRect.height > window.innerHeight - 12) {
+      top = Math.max(12, rect.top - popRect.height - 8);
+    }
+    if (left + popRect.width > window.innerWidth - 12) {
+      left = Math.max(12, window.innerWidth - popRect.width - 12);
+    }
+    popoverEl.style.top = `${top}px`;
+    popoverEl.style.left = `${left}px`;
+  }
+
+  function getDaysUntil(dateStr) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const target = new Date(dateStr + 'T00:00:00');
+    return Math.round((target - today) / 86400000);
+  }
+
+  function getTodayDayKey() {
+    const map = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+    return map[new Date().getDay()];
+  }
+
+  /* ========================================================================
+     1. HOME VIEW (6 clean main tiles + Focus Banner)
+     ======================================================================== */
+  function renderHome() {
+    hideGlossaryPopover();
+    window.WGISpeech.stop();
+
+    const allTasks = getAllTasks();
+    const reviewTasks = allTasks.filter((t) => {
+      const e = window.WGIStorage.getTaskEntry(t.id);
+      return e.status === 'unsicher' || e.status === 'nochmal' || e.bookmarked;
+    });
+
+    const exams = window.WGIStorage.getExams().filter((ex) => getDaysUntil(ex.date) >= 0);
+    const nextExam = exams[0];
+    const todayKey = getTodayDayKey();
+    const todayPlan = window.WGIStorage.getWeeklyPlan().find((d) => d.dayKey === todayKey);
+
+    const subjectTilesHtml = window.WGIData.subjects
+      .map((sub) => {
+        const st = getSubjectStats(sub.id);
+        return `
+          <button class="subject-tile" style="--tile-accent: ${sub.accent}" data-open-subject="${sub.id}">
+            <div class="tile-top">
+              <span class="tile-icon">${sub.icon}</span>
+              <span class="tile-badge ${sub.priority ? 'priority' : ''}">${esc(sub.badge)}</span>
+            </div>
+            <h3>${esc(sub.title)}</h3>
+            <p class="tile-desc">${esc(sub.description)}</p>
+            <div class="tile-meta">
+              <span>${st.verstanden} / ${st.total} verstanden</span>
+              <span>${st.review > 0 ? `🟡 ${st.review} wiederholen` : `${st.pct} %`}</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width: ${st.pct}%"></div>
+            </div>
+          </button>
+        `;
+      })
+      .join('');
+
+    const planDoneCount = window.WGIStorage.getWeeklyPlan().filter((d) => d.done).length;
+    const planPct = Math.round((planDoneCount / 7) * 100);
+
+    mainEl.innerHTML = `
+      <section class="hero-banner">
+        <div>
+          <h1>Strukturiert lernen – sicher verstehen.</h1>
+          <p>
+            Kurz, klar und ohne Stress: Erst den <strong>englischen Zusammenhang</strong> knacken, dann Schritt für Schritt mit ausführlicher Lösung verstehen. Wähle oben jederzeit zwischen <strong>Schulniveau</strong>, <strong>Schwer</strong> und <strong>Meister</strong>.
+          </p>
+          <div class="hero-quick-actions">
+            <button class="btn btn-primary" id="btnStartWgiFocus">🌍 Englisch-Kontext starten (WGI)</button>
+            <button class="btn btn-secondary" id="btnOpenReview">
+              🎯 Schwächen & Merkliste (${reviewTasks.length})
+            </button>
+          </div>
+        </div>
+        <div class="hero-focus-box">
+          <div class="hero-focus-label">📌 Dein Fokus heute (${todayPlan ? esc(todayPlan.dayLabel) : 'Heute'})</div>
+          <h3>${nextExam ? `${esc(nextExam.title)} in ${getDaysUntil(nextExam.date)} Tagen` : 'Ruhiger 25-Minuten-Block'}</h3>
+          <p>${todayPlan ? esc(todayPlan.warmup) : '10 Min. WGI-Kontext + 15 Min. Hauptfach'}</p>
+        </div>
+      </section>
+
+      <div class="section-heading">
+        <h2>Deine Hauptkacheln (Klasse 12 · J1)</h2>
+        <span>Übersichtlich gestartet – jederzeit um neue Fächer & Klausuren erweiterbar</span>
+      </div>
+
+      <section class="tile-grid">
+        ${subjectTilesHtml}
+
+        <!-- 6th Main Tile: Structured Study Plan & Progress -->
+        <button class="subject-tile" style="--tile-accent: #fbbf24" id="tileOpenPlan">
+          <div class="tile-top">
+            <span class="tile-icon">📅</span>
+            <span class="tile-badge">Wochenplan & Klausuren</span>
+          </div>
+          <h3>Lernplan & Fortschritt</h3>
+          <p class="tile-desc">
+            Strukturierte 25-Minuten-Tagesblöcke, Klausur-Countdown und automatischer Schwächen-Radar für gezielte Wiederholung.
+          </p>
+          <div class="tile-meta">
+            <span>Woche: ${planDoneCount} / 7 abgehakt</span>
+            <span>${exams.length} Klausur(en)</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width: ${planPct}%"></div>
+          </div>
+        </button>
+      </section>
+
+      <div class="extensible-note">
+        <span>➕ <strong>Modular aufgebaut:</strong> Weitere Fächer (z. B. Englisch, Deutsch, GGK/Geschichte, Spanisch) und deine aktuellen Klassenarbeiten lassen sich direkt im Ordner <code>/data</code> ergänzen.</span>
+        <button class="btn btn-ghost btn-sm" id="btnOpenWgiGuideDirect">🧭 WGI Textknacker-Strategie</button>
+      </div>
+    `;
+
+    mainEl.querySelectorAll('[data-open-subject]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openSubject(btn.getAttribute('data-open-subject'), 'tasks');
+      });
+    });
+
+    document.getElementById('tileOpenPlan').addEventListener('click', () => openPlanView());
+    document.getElementById('btnStartWgiFocus').addEventListener('click', () => openSubject('wgi', 'tasks'));
+    document.getElementById('btnOpenReview').addEventListener('click', () => openReviewView());
+    document.getElementById('btnOpenWgiGuideDirect').addEventListener('click', () => openSubject('wgi', 'guide'));
+  }
+
+  /* ========================================================================
+     2. SUBJECT VIEW (Task Workspace + WGI Context Guide Tab)
+     ======================================================================== */
+  function openSubject(subjectId, tab = 'tasks', taskIdToSelect = null) {
+    currentView = { type: 'subject', subjectId };
+    activeSubjectTab = tab;
+    activeTopicFilter = 'all';
+    activeTaskIndex = 0;
+
+    if (taskIdToSelect) {
+      const filtered = getFilteredTasksForSubject(subjectId);
+      const foundIdx = filtered.findIndex((t) => t.id === taskIdToSelect);
+      if (foundIdx >= 0) activeTaskIndex = foundIdx;
+    }
+    render();
+  }
+
+  function getFilteredTasksForSubject(subjectId) {
+    const level = window.WGIStorage.getState().level || 'all';
+    const tasks = window.WGIData.tasksBySubject[subjectId] || [];
+    return tasks.filter((t) => {
+      const matchLevel = level === 'all' || t.level === level;
+      const matchTopic = activeTopicFilter === 'all' || t.topic === activeTopicFilter;
+      return matchLevel && matchTopic;
+    });
+  }
+
+  function renderSubjectView(subjectId) {
+    hideGlossaryPopover();
+    window.WGISpeech.stop();
+
+    const subject = getSubject(subjectId);
+    if (!subject) return renderHome();
+
+    const allSubTasks = window.WGIData.tasksBySubject[subjectId] || [];
+    const guide = window.WGIData.guidesBySubject[subjectId];
+    const topics = ['all', ...Array.from(new Set(allSubTasks.map((t) => t.topic)))];
+    const filteredTasks = getFilteredTasksForSubject(subjectId);
+
+    if (activeTaskIndex >= filteredTasks.length) activeTaskIndex = 0;
+
+    const tabsHtml = guide
+      ? `
+        <div class="subnav-tabs">
+          <button class="tab-btn ${activeSubjectTab === 'tasks' ? 'active' : ''}" data-subtab="tasks">
+            📝 Übungen & Fallstudien (${filteredTasks.length})
+          </button>
+          <button class="tab-btn ${activeSubjectTab === 'guide' ? 'active' : ''}" data-subtab="guide">
+            🧭 Textknacker-Strategie & Signalwörter
+          </button>
+        </div>
+      `
+      : '';
+
+    mainEl.innerHTML = `
+      <div class="view-header">
+        <div class="view-title-group">
+          <span style="font-size:2rem;">${subject.icon}</span>
+          <div>
+            <h1>${esc(subject.title)}</h1>
+            <p>${esc(subject.subtitle)}</p>
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="btnBackHome">← Alle Hauptkacheln</button>
+      </div>
+      ${tabsHtml}
+      <div id="subjectContentArea"></div>
+    `;
+
+    document.getElementById('btnBackHome').addEventListener('click', () => {
+      currentView = { type: 'home' };
+      render();
+    });
+
+    mainEl.querySelectorAll('[data-subtab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeSubjectTab = btn.getAttribute('data-subtab');
+        renderSubjectView(subjectId);
+      });
+    });
+
+    const contentArea = document.getElementById('subjectContentArea');
+
+    if (activeSubjectTab === 'guide' && guide) {
+      renderContextGuide(contentArea, guide, subjectId);
+      return;
+    }
+
+    // Topic Filter Chips + Workspace
+    contentArea.innerHTML = `
+      <div class="filter-bar">
+        ${topics
+          .map(
+            (tp) => `
+            <button class="chip ${activeTopicFilter === tp ? 'active' : ''}" data-topic="${esc(tp)}">
+              ${tp === 'all' ? 'Alle Themen' : esc(tp)}
+            </button>
+          `
+          )
+          .join('')}
+      </div>
+      ${
+        filteredTasks.length === 0
+          ? `
+            <div class="info-card">
+              <h3>Keine Aufgaben für diese Filter-Kombination</h3>
+              <p class="muted-text">Schalte oben das Niveau auf <strong>Alle</strong> oder wähle ein anderes Thema.</p>
+              <button class="btn btn-primary btn-sm" id="btnResetFilters">Filter zurücksetzen</button>
+            </div>
+          `
+          : `
+            <div class="workspace-layout">
+              <aside class="task-list-panel">
+                <h3><span>Aufgaben</span><span>${filteredTasks.length}</span></h3>
+                <div id="taskListItems">
+                  ${filteredTasks
+                    .map((t, idx) => {
+                      const entry = window.WGIStorage.getTaskEntry(t.id);
+                      const statusIcon =
+                        entry.status === 'verstanden'
+                          ? '✅'
+                          : entry.status === 'unsicher'
+                          ? '🟡'
+                          : entry.status === 'nochmal'
+                          ? '🔴'
+                          : '○';
+                      const lvlDot = t.level === 'meister' ? '🔴' : t.level === 'schwer' ? '🟡' : '🟢';
+                      return `
+                        <button class="task-list-item ${idx === activeTaskIndex ? 'active' : ''}" data-task-idx="${idx}">
+                          <div class="task-list-item-top">
+                            <span>${lvlDot} ${esc(t.level)}${t.cefr ? ` · ${esc(t.cefr)}` : ''}</span>
+                            <span>${entry.bookmarked ? '⭐ ' : ''}${statusIcon}</span>
+                          </div>
+                          <strong>${esc(t.title)}</strong>
+                        </button>
+                      `;
+                    })
+                    .join('')}
+                </div>
+              </aside>
+              <div id="activeTaskSlot"></div>
+            </div>
+          `
+      }
+    `;
+
+    contentArea.querySelectorAll('[data-topic]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        activeTopicFilter = chip.getAttribute('data-topic');
+        activeTaskIndex = 0;
+        renderSubjectView(subjectId);
+      });
+    });
+
+    const resetBtn = contentArea.querySelector('#btnResetFilters');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        activeTopicFilter = 'all';
+        window.WGIStorage.update({ level: 'all' });
+        syncGlobalControls();
+        renderSubjectView(subjectId);
+      });
+    }
+
+    if (filteredTasks.length > 0) {
+      contentArea.querySelectorAll('[data-task-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeTaskIndex = Number(btn.getAttribute('data-task-idx'));
+          renderSubjectView(subjectId);
+        });
+      });
+
+      const currentTask = filteredTasks[activeTaskIndex];
+      window.WGIEngine.renderTask(document.getElementById('activeTaskSlot'), currentTask, {
+        indexLabel: `Aufgabe ${activeTaskIndex + 1} von ${filteredTasks.length}`,
+        hasPrev: activeTaskIndex > 0,
+        hasNext: activeTaskIndex < filteredTasks.length - 1,
+        onPrev: () => {
+          if (activeTaskIndex > 0) {
+            activeTaskIndex--;
+            renderSubjectView(subjectId);
+          }
+        },
+        onNext: () => {
+          if (activeTaskIndex < filteredTasks.length - 1) {
+            activeTaskIndex++;
+            renderSubjectView(subjectId);
+          }
+        },
+        onStatusChange: () => {
+          updateFooterStats();
+          // Refresh sidebar status icons without losing task state
+          const items = contentArea.querySelectorAll('[data-task-idx]');
+          items.forEach((el) => {
+            const i = Number(el.getAttribute('data-task-idx'));
+            const t = filteredTasks[i];
+            const entry = window.WGIStorage.getTaskEntry(t.id);
+            const statusIcon =
+              entry.status === 'verstanden'
+                ? '✅'
+                : entry.status === 'unsicher'
+                ? '🟡'
+                : entry.status === 'nochmal'
+                ? '🔴'
+                : '○';
+            const rightSpan = el.querySelector('.task-list-item-top span:last-child');
+            if (rightSpan) rightSpan.textContent = `${entry.bookmarked ? '⭐ ' : ''}${statusIcon}`;
+          });
+        }
+      });
+    }
+  }
+
+  /* ========================================================================
+     WGI Context & Heavy Text Comprehension Guide
+     ======================================================================== */
+  function renderContextGuide(container, guide, subjectId) {
+    container.innerHTML = `
+      <div class="info-card" style="margin-bottom:16px;">
+        <h3>🧭 ${esc(guide.title)}</h3>
+        <p style="margin:0; color:var(--text-soft);">${esc(guide.intro)}</p>
+      </div>
+
+      <div class="card-grid" style="margin-bottom:18px;">
+        ${guide.strategySteps
+          .map(
+            (st) => `
+            <div class="info-card">
+              <h3>${esc(st.title)}</h3>
+              <p style="margin:0; font-size:0.9rem; color:var(--text-soft);">${esc(st.detail)}</p>
+            </div>
+          `
+          )
+          .join('')}
+      </div>
+
+      <div class="info-card" style="margin-bottom:18px; overflow-x:auto;">
+        <h3>🚦 Signalwort-Kompass (Wie Sätze ihre Richtung drehen)</h3>
+        <p class="muted-text">Tippe auf 🔊, um die englischen Beispielsätze laut zu hören und das Sprachgefühl für schwere Klausurtexte zu trainieren.</p>
+        <table class="connector-table">
+          <thead>
+            <tr>
+              <th>Logik-Typ</th>
+              <th>Typische Signalwörter</th>
+              <th>Bedeutung für den Zusammenhang & Beispiel</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${guide.connectors
+              .map(
+                (c, idx) => `
+                <tr>
+                  <td><strong>${esc(c.category)}</strong></td>
+                  <td><span class="badge badge-schwer" style="white-space:normal;">${esc(c.words)}</span></td>
+                  <td>
+                    <div style="margin-bottom:6px; color:var(--text-soft);">${esc(c.effect)}</div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <em style="color:var(--primary);">„${esc(c.example)}“</em>
+                      <button class="icon-btn-sm btn-speak-guide" data-guide-ex="${idx}" title="Beispiel anhören">🔊</button>
+                    </div>
+                  </td>
+                </tr>
+              `
+              )
+              .join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="info-card">
+        <h3>🎯 Wichtige englische Klausur-Operatoren (BW Wirtschaftsgymnasium)</h3>
+        <div class="card-grid" style="margin-top:10px;">
+          ${guide.operators
+            .map(
+              (o) => `
+              <div style="padding:12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border);">
+                <strong style="color:var(--purple);">${esc(o.op)}</strong>
+                <p style="margin:5px 0 0; font-size:0.87rem; color:var(--text-soft);">${esc(o.meaning)}</p>
+              </div>
+            `
+            )
+            .join('')}
+        </div>
+        <div style="margin-top:16px;">
+          <button class="btn btn-primary" id="btnGuideToTasks">📝 Jetzt direkt an englischen Fallstudien üben →</button>
+        </div>
+      </div>
+    `;
+
+    container.querySelectorAll('.btn-speak-guide').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-guide-ex'));
+        const item = guide.connectors[idx];
+        if (item) window.WGISpeech.speak(item.example, 'en-GB');
+      });
+    });
+
+    document.getElementById('btnGuideToTasks').addEventListener('click', () => {
+      activeSubjectTab = 'tasks';
+      renderSubjectView(subjectId);
+    });
+  }
+
+  /* ========================================================================
+     3. STRUCTURED STUDY PLAN & EXAM COUNTDOWN VIEW
+     ======================================================================== */
+  function openPlanView() {
+    currentView = { type: 'plan' };
+    render();
+  }
+
+  function renderPlanView() {
+    hideGlossaryPopover();
+    window.WGISpeech.stop();
+
+    const plan = window.WGIStorage.getWeeklyPlan();
+    const exams = window.WGIStorage.getExams();
+    const todayKey = getTodayDayKey();
+
+    mainEl.innerHTML = `
+      <div class="view-header">
+        <div class="view-title-group">
+          <span style="font-size:2rem;">📅</span>
+          <div>
+            <h1>Strukturierter Lernplan & Klausur-Countdown</h1>
+            <p>Lieber täglich 25 konzentrierte Minuten als stundenlanges stressiges Büffeln.</p>
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="btnBackHome">← Alle Hauptkacheln</button>
+      </div>
+
+      <div class="plan-grid">
+        <section class="info-card">
+          <h3>🗓️ Dein Wochenplan (abgehakt für diese Woche)</h3>
+          <p class="muted-text">Jeder Lerntag startet mit einem kurzen WGI-Englisch-Kontext-Warmup (8–10 Min.), damit schwere Texte zur Routine werden.</p>
+          <div>
+            ${plan
+              .map(
+                (day) => `
+                <div class="day-card ${day.dayKey === todayKey ? 'today' : ''} ${day.done ? 'done' : ''}">
+                  <label style="display:flex; gap:10px; align-items:flex-start; cursor:pointer; flex:1;">
+                    <input type="checkbox" data-plan-day="${day.dayKey}" ${day.done ? 'checked' : ''} style="margin-top:4px; accent-color:var(--green);" />
+                    <div>
+                      <strong>${esc(day.dayLabel)} ${day.dayKey === todayKey ? '<span class="badge badge-type">Heute</span>' : ''}</strong>
+                      <div style="font-size:0.86rem; color:var(--primary); margin-top:3px;">🌍 ${esc(day.warmup)}</div>
+                      <div style="font-size:0.86rem; color:var(--text-soft); margin-top:2px;">📚 ${esc(day.mainTask)}</div>
+                    </div>
+                  </label>
+                  <button class="btn btn-ghost btn-sm" data-jump-subject="${day.mainSubject}">Üben →</button>
+                </div>
+              `
+              )
+              .join('')}
+          </div>
+        </section>
+
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <section class="info-card">
+            <h3>⏰ Nächste Klausuren & Arbeiten</h3>
+            <p class="muted-text">Trag hier die nächsten Termine aus dem Ellental ein – dein Fokus auf der Startseite passt sich automatisch an.</p>
+            <div id="examList">
+              ${
+                exams.length === 0
+                  ? '<p class="muted-text">Noch keine Klausuren eingetragen.</p>'
+                  : exams
+                      .map((ex) => {
+                        const sub = getSubject(ex.subjectId);
+                        const days = getDaysUntil(ex.date);
+                        const dayText = days < 0 ? 'Vorbei' : days === 0 ? 'Heute!' : `in ${days} Tagen`;
+                        return `
+                          <div class="exam-item">
+                            <div>
+                              <strong>${sub ? sub.icon : '📝'} ${esc(ex.title)}</strong>
+                              <div style="font-size:0.8rem; color:var(--text-muted);">${esc(ex.date)}</div>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                              <span class="days-pill ${days <= 5 && days >= 0 ? 'urgent' : ''}">${dayText}</span>
+                              <button class="icon-btn-sm" data-remove-exam="${ex.id}" title="Entfernen">✕</button>
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join('')
+              }
+            </div>
+
+            <form id="addExamForm" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+              <div class="form-row">
+                <label for="examSubject">Fach:</label>
+                <select id="examSubject">
+                  ${window.WGIData.subjects.map((s) => `<option value="${s.id}">${s.icon} ${esc(s.title)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-row">
+                <label for="examTitle">Thema / Klausur:</label>
+                <input type="text" id="examTitle" placeholder="z. B. Mathe eN Klausur Analysis" required />
+              </div>
+              <div class="form-row">
+                <label for="examDate">Datum:</label>
+                <input type="date" id="examDate" required />
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">➕ Klausur eintragen</button>
+            </form>
+          </section>
+
+          <section class="info-card">
+            <h3>📊 Fortschritt nach Fach</h3>
+            ${window.WGIData.subjects
+              .map((s) => {
+                const st = getSubjectStats(s.id);
+                return `
+                  <div style="margin-bottom:12px;">
+                    <div class="tile-meta">
+                      <span>${s.icon} ${esc(s.shortTitle)}</span>
+                      <span>${st.verstanden}/${st.total} (${st.pct} %)</span>
+                    </div>
+                    <div class="progress-track">
+                      <div class="progress-fill" style="width:${st.pct}%; background:${s.accent};"></div>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </section>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('btnBackHome').addEventListener('click', () => {
+      currentView = { type: 'home' };
+      render();
+    });
+
+    mainEl.querySelectorAll('[data-plan-day]').forEach((cb) => {
+      cb.addEventListener('change', () => {
+        window.WGIStorage.togglePlanDay(cb.getAttribute('data-plan-day'));
+        renderPlanView();
+      });
+    });
+
+    mainEl.querySelectorAll('[data-jump-subject]').forEach((btn) => {
+      btn.addEventListener('click', () => openSubject(btn.getAttribute('data-jump-subject'), 'tasks'));
+    });
+
+    mainEl.querySelectorAll('[data-remove-exam]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        window.WGIStorage.removeExam(btn.getAttribute('data-remove-exam'));
+        renderPlanView();
+      });
+    });
+
+    document.getElementById('addExamForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const subjectId = document.getElementById('examSubject').value;
+      const title = document.getElementById('examTitle').value;
+      const date = document.getElementById('examDate').value;
+      if (!title.trim() || !date) return;
+      window.WGIStorage.addExam({ subjectId, title, date });
+      showToast('Klausurtermin gespeichert!');
+      renderPlanView();
+    });
+  }
+
+  /* ========================================================================
+     4. WEAKNESS RADAR & BOOKMARKS VIEW
+     ======================================================================== */
+  function openReviewView() {
+    currentView = { type: 'review' };
+    render();
+  }
+
+  function renderReviewView() {
+    hideGlossaryPopover();
+    const all = getAllTasks();
+    const reviewItems = all.filter((t) => {
+      const e = window.WGIStorage.getTaskEntry(t.id);
+      return e.status === 'nochmal' || e.status === 'unsicher' || e.bookmarked;
+    });
+
+    mainEl.innerHTML = `
+      <div class="view-header">
+        <div class="view-title-group">
+          <span style="font-size:2rem;">🎯</span>
+          <div>
+            <h1>Schwächen-Radar & Merkliste</h1>
+            <p>Hier landen automatisch alle Aufgaben mit „Unsicher“, „Nochmal“ oder ⭐ Stern.</p>
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="btnBackHome">← Alle Hauptkacheln</button>
+      </div>
+      ${
+        reviewItems.length === 0
+          ? `
+            <div class="info-card">
+              <h3>Alles sauber! Noch keine offenen Wiederholungen 🎉</h3>
+              <p class="muted-text">Sobald du beim Üben eine Aufgabe als 🟡 Unsicher, 🔴 Nochmal oder ⭐ Gemerkt markierst, erscheint sie gezielt hier.</p>
+              <button class="btn btn-primary btn-sm" id="btnGoWgi">🌍 Mit Internationale Wirtschaft starten</button>
+            </div>
+          `
+          : `
+            <div class="card-grid">
+              ${reviewItems
+                .map((t) => {
+                  const e = window.WGIStorage.getTaskEntry(t.id);
+                  const lvl = window.WGIEngine.LEVEL_META[t.level] || window.WGIEngine.LEVEL_META.schulniveau;
+                  return `
+                    <div class="info-card" style="display:flex; flex-direction:column; gap:10px;">
+                      <div class="badges-row">
+                        <span class="badge">${t.subjectIcon} ${esc(t.subjectTitle)}</span>
+                        <span class="badge ${lvl.cls}">${lvl.label}</span>
+                        ${e.bookmarked ? '<span class="badge">⭐ Gemerkt</span>' : ''}
+                      </div>
+                      <h3 style="margin:0;">${esc(t.title)}</h3>
+                      <p class="muted-text" style="margin:0; flex:1;">${esc(t.topic)}</p>
+                      <button class="btn btn-primary btn-sm" data-open-review-sub="${t.subjectId}" data-open-review-id="${t.id}">
+                        Gezielt wiederholen →
+                      </button>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+          `
+      }
+    `;
+
+    document.getElementById('btnBackHome').addEventListener('click', () => {
+      currentView = { type: 'home' };
+      render();
+    });
+
+    const goWgi = document.getElementById('btnGoWgi');
+    if (goWgi) goWgi.addEventListener('click', () => openSubject('wgi', 'tasks'));
+
+    mainEl.querySelectorAll('[data-open-review-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        window.WGIStorage.update({ level: 'all' });
+        syncGlobalControls();
+        openSubject(btn.getAttribute('data-open-review-sub'), 'tasks', btn.getAttribute('data-open-review-id'));
+      });
+    });
+  }
+
+  /* ========================================================================
+     GLOBAL CONTROLS, THEME, SETTINGS MODAL & INITIALIZATION
+     ======================================================================== */
+  function syncGlobalControls() {
+    const st = window.WGIStorage.getState();
+
+    // Theme
+    document.documentElement.setAttribute('data-theme', st.theme || 'dark');
+    const themeBtn = document.getElementById('btnTheme');
+    if (themeBtn) themeBtn.textContent = st.theme === 'light' ? '🌙' : '☀️';
+
+    // Global level pills
+    document.querySelectorAll('#globalLevelBar .level-pill').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-level') === (st.level || 'all'));
+    });
+
+    // Speech preset
+    const preset = window.WGISpeech.getPreset();
+    const labelEl = document.getElementById('speechPresetLabel');
+    if (labelEl) labelEl.textContent = preset.label;
+  }
+
+  function populateVoiceSelectors() {
+    const voices = window.WGISpeech.loadVoices();
+    const st = window.WGIStorage.getState();
+    const selEn = document.getElementById('voiceSelectEn');
+    const selDe = document.getElementById('voiceSelectDe');
+    if (!selEn || !selDe) return;
+
+    const enVoices = voices.filter((v) => /^en/i.test(v.lang));
+    const deVoices = voices.filter((v) => /^de/i.test(v.lang));
+
+    selEn.innerHTML =
+      '<option value="">Automatisch (empfohlen)</option>' +
+      enVoices.map((v) => `<option value="${esc(v.name)}" ${st.voiceEn === v.name ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('');
+
+    selDe.innerHTML =
+      '<option value="">Automatisch (empfohlen)</option>' +
+      deVoices.map((v) => `<option value="${esc(v.name)}" ${st.voiceDe === v.name ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('');
+  }
+
+  function bindGlobalEvents() {
+    document.getElementById('btnHome').addEventListener('click', () => {
+      currentView = { type: 'home' };
+      render();
+    });
+
+    document.querySelectorAll('#globalLevelBar .level-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lvl = btn.getAttribute('data-level');
+        window.WGIStorage.update({ level: lvl });
+        activeTaskIndex = 0;
+        syncGlobalControls();
+        render();
+      });
+    });
+
+    document.getElementById('btnSpeechPreset').addEventListener('click', () => {
+      const next = window.WGISpeech.cyclePreset();
+      syncGlobalControls();
+      showToast(`Vorlese-Tempo: ${next.name} (${next.label})`);
+    });
+
+    document.getElementById('btnTheme').addEventListener('click', () => {
+      const cur = window.WGIStorage.getState().theme;
+      window.WGIStorage.update({ theme: cur === 'dark' ? 'light' : 'dark' });
+      syncGlobalControls();
+    });
+
+    // Popover close
+    document.getElementById('popCloseBtn').addEventListener('click', hideGlossaryPopover);
+    document.addEventListener('click', (e) => {
+      if (!popoverEl.classList.contains('hidden') && !popoverEl.contains(e.target)) {
+        hideGlossaryPopover();
+      }
+    });
+
+    // Settings Modal
+    const modal = document.getElementById('settingsModal');
+    const apiInput = document.getElementById('geminiApiKeyInput');
+    const apiStatus = document.getElementById('apiKeyStatus');
+
+    document.getElementById('btnSettings').addEventListener('click', () => {
+      populateVoiceSelectors();
+      apiInput.value = window.WGIStorage.getState().geminiApiKey || '';
+      apiStatus.textContent = apiInput.value ? '✅ KI-Tutor aktiv' : 'Standardmodus (kostenlos ohne Key)';
+      modal.classList.remove('hidden');
+    });
+
+    document.getElementById('btnCloseSettings').addEventListener('click', () => modal.classList.add('hidden'));
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.classList.add('hidden');
+    });
+
+    document.getElementById('voiceSelectEn').addEventListener('change', (e) => {
+      window.WGIStorage.update({ voiceEn: e.target.value });
+    });
+    document.getElementById('voiceSelectDe').addEventListener('change', (e) => {
+      window.WGIStorage.update({ voiceDe: e.target.value });
+    });
+    document.getElementById('btnTestVoiceEn').addEventListener('click', () => {
+      window.WGISpeech.speak(
+        'Although multinational corporations create jobs, long-term benefits depend on fair local standards.',
+        'en-GB'
+      );
+    });
+    document.getElementById('btnStopSpeechGlobal').addEventListener('click', () => window.WGISpeech.stop());
+
+    document.getElementById('btnSaveApiKey').addEventListener('click', () => {
+      window.WGIStorage.update({ geminiApiKey: apiInput.value.trim() });
+      apiStatus.textContent = apiInput.value.trim() ? '✅ Lokal gespeichert!' : 'Entfernt';
+      showToast('Einstellung gespeichert.');
+    });
+
+    document.getElementById('btnClearApiKey').addEventListener('click', () => {
+      apiInput.value = '';
+      window.WGIStorage.update({ geminiApiKey: '' });
+      apiStatus.textContent = 'Entfernt (Standardmodus aktiv)';
+    });
+
+    document.getElementById('btnExportData').addEventListener('click', () => {
+      const json = window.WGIStorage.exportJson();
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `wgi-lern-coach-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup heruntergeladen.');
+    });
+
+    document.getElementById('importDataInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          window.WGIStorage.importJson(reader.result);
+          syncGlobalControls();
+          render();
+          showToast('Backup erfolgreich geladen!');
+        } catch (err) {
+          showToast('Fehler beim Laden der Backup-Datei.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btnResetProgress').addEventListener('click', () => {
+      if (confirm('Wirklich den gesamten Lernfortschritt und Lernplan zurücksetzen?')) {
+        window.WGIStorage.resetAll();
+        syncGlobalControls();
+        render();
+        showToast('Fortschritt zurückgesetzt.');
+      }
+    });
+
+    document.addEventListener('wgi:voices-loaded', populateVoiceSelectors);
+  }
+
+  function render() {
+    updateFooterStats();
+    if (currentView.type === 'subject') {
+      renderSubjectView(currentView.subjectId);
+    } else if (currentView.type === 'plan') {
+      renderPlanView();
+    } else if (currentView.type === 'review') {
+      renderReviewView();
+    } else {
+      renderHome();
+    }
+  }
+
+  window.WGIApp = {
+    showToast,
+    showGlossaryPopover,
+    hideGlossaryPopover
+  };
+
+  syncGlobalControls();
+  bindGlobalEvents();
+  render();
+})();

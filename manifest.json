@@ -1,0 +1,18 @@
+{
+  "name": "WGI Lern-Coach · Klasse 12 (J1)",
+  "short_name": "WGI Coach",
+  "description": "Strukturierte Lern-App für die 12. Klasse (J1) Wirtschaftsgymnasium Profil Internationale Wirtschaft mit Englisch-Kontext-Trainer, 3 Niveaustufen und Lernplan.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
