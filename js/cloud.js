@@ -6,9 +6,8 @@
    - Fully offline-resilient: local changes queue safely until back online.
    ========================================================================== */
 (function () {
-  // Firebase Realtime Database URL (filled once Firebase project is created)
-  // Example: 'https://wgi-lernapp-default-rtdb.europe-west1.firebasedatabase.app'
-  const DEFAULT_FIREBASE_DB_URL = '';
+  // Firebase Realtime Database URL (EU - europe-west1)
+  const DEFAULT_FIREBASE_DB_URL = 'https://wgi-lernapp-default-rtdb.europe-west1.firebasedatabase.app';
 
   const SYNC_SALT = 'wgi-lern-coach-profile-v1:';
   const POLL_INTERVAL_MS = 30000;
