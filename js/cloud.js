@@ -90,6 +90,7 @@
       customDays: st.customDays || {},
       planDone: st.planDone || {},
       exams: st.exams || [],
+      customTasks: st.customTasks || {},
       taskStatus: st.taskStatus || {}
       // Note: geminiApiKey and cloudProfileHash are intentionally NOT sent to cloud
     };

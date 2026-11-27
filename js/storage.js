@@ -225,6 +225,7 @@
       geminiApiKey: '',
       firebaseDbUrl: '',
       cloudProfileHash: '',
+      customTasks: {}, // { [subjectId]: [ { id, isCustomTask: true, ... } ] }
       taskStatus: {},
       planDone: {},
       exams: [
@@ -285,6 +286,7 @@
       customDays: remote.customDays && typeof remote.customDays === 'object' ? remote.customDays : {},
       planDone: remote.planDone && typeof remote.planDone === 'object' ? remote.planDone : {},
       exams: Array.isArray(remote.exams) ? remote.exams : state.exams,
+      customTasks: remote.customTasks && typeof remote.customTasks === 'object' ? remote.customTasks : (state.customTasks || {}),
       taskStatus: remote.taskStatus && typeof remote.taskStatus === 'object' ? remote.taskStatus : {}
     });
     save({ silentCloud: true });
@@ -473,6 +475,32 @@
     return (state.exams || []).slice().sort((a, b) => a.date.localeCompare(b.date));
   }
 
+  function getCustomTasks(subjectId) {
+    const map = state.customTasks || {};
+    return Array.isArray(map[subjectId]) ? map[subjectId].slice() : [];
+  }
+
+  function addCustomTasks(subjectId, newTasks) {
+    if (!state.customTasks) state.customTasks = {};
+    const existing = Array.isArray(state.customTasks[subjectId]) ? state.customTasks[subjectId] : [];
+    const stamped = (newTasks || []).map((t, idx) => ({
+      ...t,
+      id: t.id || `custom-${subjectId}-${Date.now()}-${idx}`,
+      type: 'open',
+      isCustomTask: true,
+      createdAt: Date.now()
+    }));
+    state.customTasks[subjectId] = [...stamped, ...existing];
+    save();
+    return stamped;
+  }
+
+  function deleteCustomTask(subjectId, taskId) {
+    if (!state.customTasks || !Array.isArray(state.customTasks[subjectId])) return;
+    state.customTasks[subjectId] = state.customTasks[subjectId].filter((t) => t.id !== taskId);
+    save();
+  }
+
   function exportJson() {
     const copy = Object.assign({}, state, { geminiApiKey: '' });
     return JSON.stringify(copy, null, 2);
@@ -551,6 +579,9 @@
     addExam,
     removeExam,
     getExams,
+    getCustomTasks,
+    addCustomTasks,
+    deleteCustomTask,
     exportJson,
     importJson,
     encodeSyncPayload,

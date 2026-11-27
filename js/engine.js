@@ -69,7 +69,7 @@
   }
 
   function renderTask(container, task, options) {
-    const { onStatusChange, onNext, onPrev, hasPrev, hasNext, indexLabel, englishOnlyMode, onToggleWgiLang } = options;
+    const { onStatusChange, onNext, onPrev, hasPrev, hasNext, indexLabel, englishOnlyMode, onToggleWgiLang, onDeleteCustomTask } = options;
     const entry = window.WGIStorage.getTaskEntry(task.id);
     const levelInfo = LEVEL_META[task.level] || LEVEL_META.schulniveau;
 
@@ -376,9 +376,19 @@
             </div>
             <div class="badges-row">
               <span class="muted-text" style="margin:0;">${escapeHtml(indexLabel || '')}</span>
+              ${
+                task.isCustomTask
+                  ? `<span class="badge badge-schulniveau">✨ ${enUI ? 'My Task' : 'Eigene'}</span>`
+                  : ''
+              }
               <button class="btn btn-ghost btn-sm" id="btnBookmarkTask" title="${enUI ? 'Bookmark task' : 'Auf Merkliste setzen'}">
                 ${entry.bookmarked ? (enUI ? '⭐ Saved' : '⭐ Gemerkt') : (enUI ? '☆ Save' : '☆ Merken')}
               </button>
+              ${
+                task.isCustomTask && onDeleteCustomTask
+                  ? `<button class="btn btn-ghost btn-sm" id="btnDeleteCustomTask" title="${enUI ? 'Delete custom task' : 'Eigene Aufgabe löschen'}">🗑️</button>`
+                  : ''
+              }
             </div>
           </div>
 
@@ -592,6 +602,15 @@
           entry.bookmarked = window.WGIStorage.toggleBookmark(task.id);
           mount();
           if (onStatusChange) onStatusChange();
+        });
+      }
+
+      const btnDelCustom = container.querySelector('#btnDeleteCustomTask');
+      if (btnDelCustom && onDeleteCustomTask) {
+        btnDelCustom.addEventListener('click', () => {
+          if (confirm(enUI ? 'Delete this custom task?' : 'Diese eigene Aufgabe wirklich löschen?')) {
+            onDeleteCustomTask(task.id);
+          }
         });
       }
 

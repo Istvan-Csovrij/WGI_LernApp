@@ -8,7 +8,7 @@
   <title>WGI Lern-Coach · Klasse 12 (J1)</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
-  <link rel="stylesheet" href="./css/style.css?v=20261127_v8" />
+  <link rel="stylesheet" href="./css/style.css?v=20261127_v9" />
 </head>
 <body>
   <div class="app-shell">
@@ -52,7 +52,7 @@
 
     <!-- Bottom / Footer Info -->
     <footer class="app-footer">
-      <span>WGI Lern-Coach (J1 · v8) · Offene Klausuraufgaben, C1 Englisch & Cloud-Sync</span>
+      <span>WGI Lern-Coach (J1 · v9) · Offene Klausuraufgaben, C1 Englisch, Foto-Generator & Cloud-Sync</span>
       <span id="footerStats">0 verstanden · 0 zur Wiederholung</span>
     </footer>
   </div>
@@ -92,6 +92,116 @@
             <button type="button" class="btn btn-ghost btn-sm hidden" id="btnCloudDisconnect">Gerät trennen</button>
           </div>
           <p id="cloudFormError" style="color:var(--red); font-size:0.84rem; margin:10px 0 0;"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo / Worksheet -> Open Exam Tasks Generator Modal -->
+  <div id="generatorModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="generatorTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="generatorTitle">📸 Arbeitsblatt / Foto → Eigene Aufgaben</h2>
+        <button id="btnCloseGenerator" class="icon-btn" aria-label="Schließen">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="subnav-tabs" style="margin-bottom:14px; padding-bottom:10px;">
+          <button type="button" class="tab-btn active" id="genTabAi">✨ Mit KI aus Foto / Text</button>
+          <button type="button" class="tab-btn" id="genTabManual">✏️ Manuell (ohne KI)</button>
+        </div>
+
+        <!-- Mode 1: AI Photo / Text Generator (Zero Prompt Writing!) -->
+        <form id="aiGenForm">
+          <p class="muted-text">
+            Kein Prompt nötig! Einfach <strong>Foto vom Arbeitsblatt / Heft</strong> hochladen (oder Text einfügen), Fach & Niveau wählen – die KI erstellt sofort fertige <strong>offene Klausuraufgaben</strong> mit 4-Stufen-Lösung & Checkliste (bei WGI automatisch <strong>C1/C1+ Englisch</strong>).
+          </p>
+
+          <div id="genApiHint" class="info-card hidden" style="padding:10px 12px; margin-bottom:12px; background:var(--amber-bg); border-color:var(--amber);">
+            <strong style="color:var(--amber);">🔑 Einmalig Gemini API-Key nötig:</strong>
+            <div style="font-size:0.84rem; margin-top:4px;">
+              Kostenlosen Key bei <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--primary);">aistudio.google.com/apikey</a> holen und 1× in
+              <button type="button" class="btn btn-ghost btn-sm" id="btnGenOpenSettings" style="padding:2px 8px; font-size:0.8rem;">⚙️ Einstellungen</button> eintragen.
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label for="genPhotoInput">📸 Foto vom Arbeitsblatt / Buchseite (direkt von Kamera oder Galerie):</label>
+            <input type="file" id="genPhotoInput" accept="image/*" />
+            <div id="genPhotoPreviewWrap" class="hidden" style="margin-top:8px; display:flex; align-items:center; gap:10px;">
+              <img id="genPhotoPreview" alt="Vorschau" class="photo-thumb" />
+              <button type="button" class="btn btn-ghost btn-sm" id="btnRemoveGenPhoto">✕ Foto entfernen</button>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label for="genTextInput">📝 Oder Text / Stichpunkte einfügen (optional bei Foto):</label>
+            <textarea id="genTextInput" rows="3" placeholder="Optional: Text vom Arbeitsblatt einfügen oder Zusatzwunsch (z. B. ‚Fokus auf Rechenweg‘)..."></textarea>
+          </div>
+
+          <div class="gen-grid-3">
+            <div class="form-row">
+              <label for="genSubjectSelect">Fach:</label>
+              <select id="genSubjectSelect"></select>
+            </div>
+            <div class="form-row">
+              <label for="genLevelSelect">Schwierigkeit:</label>
+              <select id="genLevelSelect">
+                <option value="schulniveau">🟢 Schulniveau</option>
+                <option value="schwer" selected>🟡 Schwer (Klausur)</option>
+                <option value="meister">🔴 Meister (Abitur / C1+)</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label for="genCountSelect">Anzahl:</label>
+              <select id="genCountSelect">
+                <option value="2" selected>2 Aufgaben</option>
+                <option value="3">3 Aufgaben</option>
+                <option value="4">4 Aufgaben</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row-inline" style="margin-top:6px;">
+            <button type="submit" class="btn btn-primary" id="btnRunAiGen">✨ Offene Aufgaben erstellen</button>
+            <span id="genStatusText" class="muted-text" style="margin:0;"></span>
+          </div>
+          <p id="genErrorText" style="color:var(--red); font-size:0.84rem; margin:8px 0 0;"></p>
+        </form>
+
+        <!-- Mode 2: Manual Task Creator (100% Free, Zero API Key) -->
+        <form id="manualTaskForm" class="hidden">
+          <p class="muted-text">Erstelle eine eigene offene Lernaufgabe direkt ohne KI – wird automatisch in deinem Fach gespeichert & über Firebase synchronisiert.</p>
+          <div class="gen-grid-2">
+            <div class="form-row">
+              <label for="manSubjectSelect">Fach:</label>
+              <select id="manSubjectSelect"></select>
+            </div>
+            <div class="form-row">
+              <label for="manLevelSelect">Schwierigkeit:</label>
+              <select id="manLevelSelect">
+                <option value="schulniveau">🟢 Schulniveau</option>
+                <option value="schwer" selected>🟡 Schwer (Klausur)</option>
+                <option value="meister">🔴 Meister (Abitur)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <label for="manTopic">Thema:</label>
+            <input type="text" id="manTopic" placeholder="z. B. Arbeitsblatt vom 27.11." required />
+          </div>
+          <div class="form-row">
+            <label for="manTitle">Titel der Aufgabe:</label>
+            <input type="text" id="manTitle" placeholder="Kurzer, klarer Titel" required />
+          </div>
+          <div class="form-row">
+            <label for="manPrompt">Aufgabenstellung / Frage:</label>
+            <textarea id="manPrompt" rows="3" placeholder="Die konkrete Frage oder Rechenaufgabe..." required></textarea>
+          </div>
+          <div class="form-row">
+            <label for="manSolution">Musterlösung / Lösungsweg:</label>
+            <textarea id="manSolution" rows="3" placeholder="Ausführliche Erklärung & Ergebnis..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary">💾 Eigene Aufgabe speichern</button>
         </form>
       </div>
     </div>
@@ -172,19 +282,19 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <!-- Modular Data Files (New subject = 1 new file + 1 entry in subjects.js) -->
-  <script src="./data/subjects.js?v=20261127_v8"></script>
-  <script src="./data/wgi.js?v=20261127_v8"></script>
-  <script src="./data/mathe.js?v=20261127_v8"></script>
-  <script src="./data/pvm.js?v=20261127_v8"></script>
-  <script src="./data/it.js?v=20261127_v8"></script>
-  <script src="./data/bio.js?v=20261127_v8"></script>
+  <script src="./data/subjects.js?v=20261127_v9"></script>
+  <script src="./data/wgi.js?v=20261127_v9"></script>
+  <script src="./data/mathe.js?v=20261127_v9"></script>
+  <script src="./data/pvm.js?v=20261127_v9"></script>
+  <script src="./data/it.js?v=20261127_v9"></script>
+  <script src="./data/bio.js?v=20261127_v9"></script>
 
   <!-- Core App Modules -->
-  <script src="./js/storage.js?v=20261127_v8"></script>
-  <script src="./js/cloud.js?v=20261127_v8"></script>
-  <script src="./js/speech.js?v=20261127_v8"></script>
-  <script src="./js/engine.js?v=20261127_v8"></script>
-  <script src="./js/app.js?v=20261127_v8"></script>
+  <script src="./js/storage.js?v=20261127_v9"></script>
+  <script src="./js/cloud.js?v=20261127_v9"></script>
+  <script src="./js/speech.js?v=20261127_v9"></script>
+  <script src="./js/engine.js?v=20261127_v9"></script>
+  <script src="./js/app.js?v=20261127_v9"></script>
 
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

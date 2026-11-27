@@ -16,11 +16,16 @@
   const popoverEl = document.getElementById('glossaryPopover');
   let toastTimer = null;
 
+  function getTasksForSubject(subjectId) {
+    const custom = window.WGIStorage && window.WGIStorage.getCustomTasks ? window.WGIStorage.getCustomTasks(subjectId) : [];
+    const builtIn = (window.WGIData.tasksBySubject && window.WGIData.tasksBySubject[subjectId]) || [];
+    return [...custom, ...builtIn];
+  }
+
   function getAllTasks() {
     const out = [];
-    const bySub = window.WGIData.tasksBySubject || {};
     window.WGIData.subjects.forEach((sub) => {
-      (bySub[sub.id] || []).forEach((t) => {
+      getTasksForSubject(sub.id).forEach((t) => {
         out.push({ ...t, subjectId: sub.id, subjectTitle: sub.shortTitle, subjectIcon: sub.icon });
       });
     });
@@ -32,7 +37,7 @@
   }
 
   function getSubjectStats(subjectId) {
-    const tasks = window.WGIData.tasksBySubject[subjectId] || [];
+    const tasks = getTasksForSubject(subjectId);
     let verstanden = 0;
     let review = 0;
     tasks.forEach((t) => {
@@ -159,6 +164,7 @@
           </p>
           <div class="hero-quick-actions">
             <button class="btn btn-primary" id="btnStartWgiFocus">🌍 Englisch-Kontext starten (WGI)</button>
+            <button class="btn btn-secondary" id="btnOpenPhotoGenHome">📸 Foto / Arbeitsblatt → Aufgaben</button>
             <button class="btn btn-secondary" id="btnOpenReview">
               🎯 Schwächen & Merkliste (${reviewTasks.length})
             </button>
@@ -213,6 +219,9 @@
 
     document.getElementById('tileOpenPlan').addEventListener('click', () => openPlanView());
     document.getElementById('btnStartWgiFocus').addEventListener('click', () => openSubject('wgi', 'tasks'));
+    document.getElementById('btnOpenPhotoGenHome').addEventListener('click', () => {
+      if (window.WGIApp.openGeneratorModal) window.WGIApp.openGeneratorModal('wgi');
+    });
     document.getElementById('btnOpenReview').addEventListener('click', () => openReviewView());
     document.getElementById('btnOpenWgiGuideDirect').addEventListener('click', () => openSubject('wgi', 'guide'));
   }
@@ -236,7 +245,7 @@
 
   function getFilteredTasksForSubject(subjectId) {
     const level = window.WGIStorage.getState().level || 'all';
-    const tasks = window.WGIData.tasksBySubject[subjectId] || [];
+    const tasks = getTasksForSubject(subjectId);
     return tasks.filter((t) => {
       const matchLevel = level === 'all' || t.level === level;
       const matchTopic = activeTopicFilter === 'all' || t.topic === activeTopicFilter;
@@ -257,7 +266,7 @@
     const enUI = isWgi && !wgiHelpDe;
     const currentLevel = st.level || 'all';
 
-    const allSubTasks = window.WGIData.tasksBySubject[subjectId] || [];
+    const allSubTasks = getTasksForSubject(subjectId);
     const guide = window.WGIData.guidesBySubject[subjectId];
     const topics = ['all', ...Array.from(new Set(allSubTasks.map((t) => t.topic)))];
     const filteredTasks = getFilteredTasksForSubject(subjectId);
@@ -335,14 +344,23 @@
             <p>${esc(headerSubtitle)}</p>
           </div>
         </div>
-        <button class="btn btn-secondary btn-sm" id="btnBackHome">
-          ← ${enUI ? 'All Subjects' : 'Alle Hauptkacheln'}
-        </button>
+        <div class="form-row-inline">
+          <button class="btn btn-primary btn-sm" id="btnOpenGenInSubject">
+            📸 ${enUI ? '+ From Photo / Text' : '+ Aus Foto / Text'}
+          </button>
+          <button class="btn btn-secondary btn-sm" id="btnBackHome">
+            ← ${enUI ? 'All Subjects' : 'Alle Hauptkacheln'}
+          </button>
+        </div>
       </div>
       ${controlBarHtml}
       ${tabsHtml}
       <div id="subjectContentArea"></div>
     `;
+
+    document.getElementById('btnOpenGenInSubject').addEventListener('click', () => {
+      if (window.WGIApp.openGeneratorModal) window.WGIApp.openGeneratorModal(subjectId);
+    });
 
     document.getElementById('btnBackHome').addEventListener('click', () => {
       currentView = { type: 'home' };
@@ -481,6 +499,13 @@
           : `Aufgabe ${activeTaskIndex + 1} von ${filteredTasks.length}`,
         englishOnlyMode: enUI,
         onToggleWgiLang: isWgi ? toggleWgiLanguage : null,
+        onDeleteCustomTask: (taskId) => {
+          window.WGIStorage.deleteCustomTask(subjectId, taskId);
+          activeTaskIndex = 0;
+          updateFooterStats();
+          renderSubjectView(subjectId);
+          showToast(enUI ? 'Custom task deleted.' : 'Eigene Aufgabe gelöscht.');
+        },
         hasPrev: activeTaskIndex > 0,
         hasNext: activeTaskIndex < filteredTasks.length - 1,
         onPrev: () => {
@@ -1354,9 +1379,212 @@
       showToast('☁️ Neuer Stand vom anderen Gerät übernommen!');
     });
 
+    // Photo / Worksheet -> Tasks Generator Modal (Zero-Prompt AI + Manual Fallback)
+    const genModal = document.getElementById('generatorModal');
+    const genTabAi = document.getElementById('genTabAi');
+    const genTabManual = document.getElementById('genTabManual');
+    const aiGenForm = document.getElementById('aiGenForm');
+    const manualTaskForm = document.getElementById('manualTaskForm');
+    const genApiHint = document.getElementById('genApiHint');
+    const genPhotoInput = document.getElementById('genPhotoInput');
+    const genPhotoPreviewWrap = document.getElementById('genPhotoPreviewWrap');
+    const genPhotoPreview = document.getElementById('genPhotoPreview');
+    const genTextInput = document.getElementById('genTextInput');
+    const genSubjectSelect = document.getElementById('genSubjectSelect');
+    const genLevelSelect = document.getElementById('genLevelSelect');
+    const genCountSelect = document.getElementById('genCountSelect');
+    const genStatusText = document.getElementById('genStatusText');
+    const genErrorText = document.getElementById('genErrorText');
+    const btnRunAiGen = document.getElementById('btnRunAiGen');
+    const manSubjectSelect = document.getElementById('manSubjectSelect');
+
+    let selectedPhotoBase64 = '';
+    let selectedPhotoMime = 'image/jpeg';
+
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Foto konnte nicht gelesen werden.'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Bildformat wird nicht unterstützt.'));
+          img.onload = () => {
+            const maxDim = 1400;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
+            const base64 = dataUrl.split(',')[1] || '';
+            resolve({ dataUrl, base64, mimeType: 'image/jpeg' });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function populateGenSubjects(defaultSubId) {
+      const opts = window.WGIData.subjects
+        .map((s) => `<option value="${s.id}" ${s.id === defaultSubId ? 'selected' : ''}>${s.icon} ${esc(s.title)}</option>`)
+        .join('');
+      genSubjectSelect.innerHTML = opts;
+      manSubjectSelect.innerHTML = opts;
+    }
+
+    function openGeneratorModal(defaultSubId = 'wgi') {
+      populateGenSubjects(defaultSubId);
+      genErrorText.textContent = '';
+      genStatusText.textContent = '';
+      genApiHint.classList.toggle('hidden', window.WGISpeech.hasAiKey());
+      genModal.classList.remove('hidden');
+    }
+
+    document.getElementById('btnCloseGenerator').addEventListener('click', () => genModal.classList.add('hidden'));
+    genModal.addEventListener('click', (e) => {
+      if (e.target === genModal) genModal.classList.add('hidden');
+    });
+
+    document.getElementById('btnGenOpenSettings').addEventListener('click', () => {
+      genModal.classList.add('hidden');
+      document.getElementById('btnSettings').click();
+    });
+
+    genTabAi.addEventListener('click', () => {
+      genTabAi.classList.add('active');
+      genTabManual.classList.remove('active');
+      aiGenForm.classList.remove('hidden');
+      manualTaskForm.classList.add('hidden');
+      genApiHint.classList.toggle('hidden', window.WGISpeech.hasAiKey());
+    });
+
+    genTabManual.addEventListener('click', () => {
+      genTabManual.classList.add('active');
+      genTabAi.classList.remove('active');
+      manualTaskForm.classList.remove('hidden');
+      aiGenForm.classList.add('hidden');
+    });
+
+    genPhotoInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      genErrorText.textContent = '';
+      try {
+        const res = await compressImageFile(file);
+        selectedPhotoBase64 = res.base64;
+        selectedPhotoMime = res.mimeType;
+        genPhotoPreview.src = res.dataUrl;
+        genPhotoPreviewWrap.classList.remove('hidden');
+      } catch (err) {
+        genErrorText.textContent = '⚠️ ' + err.message;
+      }
+    });
+
+    document.getElementById('btnRemoveGenPhoto').addEventListener('click', () => {
+      selectedPhotoBase64 = '';
+      genPhotoInput.value = '';
+      genPhotoPreview.src = '';
+      genPhotoPreviewWrap.classList.add('hidden');
+    });
+
+    aiGenForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      genErrorText.textContent = '';
+      const subjectId = genSubjectSelect.value;
+      const subject = getSubject(subjectId);
+      const level = genLevelSelect.value;
+      const count = Number(genCountSelect.value) || 2;
+      const textInput = genTextInput.value.trim();
+
+      if (!selectedPhotoBase64 && !textInput) {
+        genErrorText.textContent = '⚠️ Bitte wähle ein Foto vom Arbeitsblatt oder füge Text ein.';
+        return;
+      }
+
+      btnRunAiGen.disabled = true;
+      genStatusText.textContent = '⏳ Analysiere Arbeitsblatt & erstelle offene Klausuraufgaben…';
+      try {
+        const created = await window.WGISpeech.generateTasksFromMaterial({
+          subjectId,
+          subjectTitle: subject ? subject.title : subjectId,
+          level,
+          count,
+          textInput,
+          imageBase64: selectedPhotoBase64,
+          imageMimeType: selectedPhotoMime
+        });
+        window.WGIStorage.addCustomTasks(subjectId, created);
+        // Reset inputs cleanly
+        selectedPhotoBase64 = '';
+        genPhotoInput.value = '';
+        genPhotoPreviewWrap.classList.add('hidden');
+        genTextInput.value = '';
+        genModal.classList.add('hidden');
+
+        // Jump straight into the newly generated task!
+        window.WGIStorage.update({ level: 'all' });
+        syncGlobalControls();
+        openSubject(subjectId, 'tasks', created[0].id);
+        showToast(`✨ ${created.length} neue offene Aufgaben erstellt & automatisch gespeichert!`);
+      } catch (err) {
+        genErrorText.textContent = '⚠️ ' + (err.message || 'Aufgaben konnten nicht erstellt werden.');
+      } finally {
+        btnRunAiGen.disabled = false;
+        genStatusText.textContent = '';
+      }
+    });
+
+    manualTaskForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const subjectId = manSubjectSelect.value;
+      const level = document.getElementById('manLevelSelect').value;
+      const topic = document.getElementById('manTopic').value.trim();
+      const title = document.getElementById('manTitle').value.trim();
+      const prompt = document.getElementById('manPrompt').value.trim();
+      const shortAnswer = document.getElementById('manSolution').value.trim();
+      if (!title || !prompt || !shortAnswer) return;
+
+      const isWgi = subjectId === 'wgi';
+      const newTask = {
+        level,
+        topic: topic || 'Eigene Aufgabe',
+        type: 'open',
+        operator: isWgi ? 'Analyze & Explain' : 'Erklären & Lösen Sie',
+        title,
+        prompt,
+        ...(isWgi ? { bilingual: true, cefr: level === 'meister' ? 'C1+' : 'C1', titleDe: title, promptDe: prompt } : {}),
+        solution: {
+          shortAnswer,
+          ...(isWgi ? { shortAnswerDe: shortAnswer } : {}),
+          checklist: ['Eigene Antwort sauber strukturiert & mit Musterlösung abgeglichen'],
+          steps: ['Aufgabenstellung genau lesen', 'Eigene Lösung frei formulieren / rechnen', 'Mit Musterlösung vergleichen']
+        }
+      };
+      const added = window.WGIStorage.addCustomTasks(subjectId, [newTask]);
+      manualTaskForm.reset();
+      genModal.classList.add('hidden');
+      window.WGIStorage.update({ level: 'all' });
+      syncGlobalControls();
+      openSubject(subjectId, 'tasks', added[0].id);
+      showToast('💾 Eigene Aufgabe gespeichert & synchronisiert!');
+    });
+
     document.addEventListener('wgi:voices-loaded', populateVoiceSelectors);
 
     window.WGIApp.openCloudModal = openCloudModal;
+    window.WGIApp.openGeneratorModal = openGeneratorModal;
   }
 
   function render() {
