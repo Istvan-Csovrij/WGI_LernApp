@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="Strukturierte Lern-App für die 12. Klasse (J1) am Wirtschaftsgymnasium Profil Internationale Wirtschaft (WGI) – mit C1/C1+ Englisch-Kontext-Trainer, 3 Niveaustufen, ausführlichen Lösungen und Lernplan." />
+  <title>WGI Lern-Coach · Klasse 12 (J1)</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btnHome" class="brand-btn" title="Zur Startseite">
+          <span class="brand-badge">WGI</span>
+          <div class="brand-text">
+            <strong>WGI Lern-Coach</strong>
+            <span>Klasse 12 (J1) · Ellental</span>
+          </div>
+        </button>
+      </div>
+
+      <div class="topbar-center" id="globalLevelBar" aria-label="Schwierigkeitsgrad wählen">
+        <button class="level-pill" data-level="all" title="Alle Niveaustufen anzeigen">Alle</button>
+        <button class="level-pill" data-level="schulniveau" title="Grundlagen & geführtes Verstehen">🟢 Schulniveau</button>
+        <button class="level-pill" data-level="schwer" title="Typisches J1-Klausurniveau">🟡 Schwer</button>
+        <button class="level-pill" data-level="meister" title="Abitur- & Transferniveau">🔴 Meister</button>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btnSpeechPreset" class="icon-pill" title="Vorlese-Geschwindigkeit umschalten">
+          <span>🔊</span>
+          <span id="speechPresetLabel">0.92x</span>
+        </button>
+        <button id="btnTheme" class="icon-btn" title="Hell-/Dunkelmodus wechseln" aria-label="Theme wechseln">☀️</button>
+        <button id="btnSettings" class="icon-btn" title="Einstellungen, Backup & KI-Tutor" aria-label="Einstellungen">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main id="appMain" class="main-container">
+      <!-- Views are rendered dynamically by js/app.js -->
+    </main>
+
+    <!-- Bottom / Footer Info -->
+    <footer class="app-footer">
+      <span>WGI Lern-Coach (J1) · Modular erweiterbar</span>
+      <span id="footerStats">0 verstanden · 0 zur Wiederholung</span>
+    </footer>
+  </div>
+
+  <!-- Settings / Backup / Optional AI Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settingsTitle">⚙️ Einstellungen, Sprache & Backup</h2>
+        <button id="btnCloseSettings" class="icon-btn" aria-label="Schließen">✕</button>
+      </div>
+      <div class="modal-body">
+        <section class="settings-section">
+          <h3>🔊 Sprach- & Vorlese-Einstellungen (Browser-Sprachmodul)</h3>
+          <p class="muted-text">Kostenlos & direkt im Browser (wie in eurer Englisch-App). Ideal für englische C1-WGI-Texte und Aussprache.</p>
+          <div class="form-row">
+            <label for="voiceSelectEn">Englische Stimme (WGI):</label>
+            <select id="voiceSelectEn"></select>
+          </div>
+          <div class="form-row">
+            <label for="voiceSelectDe">Deutsche Stimme:</label>
+            <select id="voiceSelectDe"></select>
+          </div>
+          <div class="form-row-inline">
+            <button id="btnTestVoiceEn" class="btn btn-secondary btn-sm">🔊 Englisch testen</button>
+            <button id="btnStopSpeechGlobal" class="btn btn-ghost btn-sm">⏹️ Stopp</button>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3>🤖 Optionaler KI-Tutor (für freie Antworten & C1-Text-Erklärungen)</h3>
+          <p class="muted-text">
+            Die App funktioniert <strong>komplett ohne KI-Key</strong>. Optional kannst du hier einen eigenen Google Gemini API-Key hinterlegen (wird <em>nur lokal auf diesem Gerät</em> gespeichert), um eigene englische Klausurantworten auf C1-Niveau bewerten oder schwierige Absätze zusätzlich erklären zu lassen.
+          </p>
+          <div class="form-row">
+            <label for="geminiApiKeyInput">Gemini API-Key (optional):</label>
+            <input type="password" id="geminiApiKeyInput" placeholder="AIza... (leer lassen für Offline-/Standardmodus)" autocomplete="off" />
+          </div>
+          <div class="form-row-inline">
+            <button id="btnSaveApiKey" class="btn btn-primary btn-sm">Speichern</button>
+            <button id="btnClearApiKey" class="btn btn-ghost btn-sm">Entfernen</button>
+            <span id="apiKeyStatus" class="status-note"></span>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3>💾 Lernfortschritt sichern & auf anderes Gerät übertragen</h3>
+          <p class="muted-text">So kann zwischen Laptop, Tablet und Handy gewechselt werden, ohne Fortschritt oder Lernplan zu verlieren.</p>
+          <div class="form-row-inline">
+            <button id="btnExportData" class="btn btn-secondary btn-sm">⬇️ Backup herunterladen</button>
+            <label class="btn btn-secondary btn-sm file-btn">
+              ⬆️ Backup laden
+              <input type="file" id="importDataInput" accept="application/json" hidden />
+            </label>
+            <button id="btnResetProgress" class="btn btn-danger btn-sm">🗑️ Zurücksetzen</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Word / Phrase Context Popover -->
+  <div id="glossaryPopover" class="glossary-popover hidden" role="tooltip">
+    <div class="glossary-popover-header">
+      <strong id="popTerm"></strong>
+      <div class="popover-actions">
+        <button id="popSpeakBtn" class="icon-btn-sm" title="Vorlesen">🔊</button>
+        <button id="popCloseBtn" class="icon-btn-sm" title="Schließen">✕</button>
+      </div>
+    </div>
+    <div id="popRole" class="pop-role"></div>
+    <p id="popMeaning" class="pop-meaning"></p>
+    <p id="popContext" class="pop-context"></p>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Modular Data Files (New subject = 1 new file + 1 entry in subjects.js) -->
+  <script src="./data/subjects.js"></script>
+  <script src="./data/wgi.js"></script>
+  <script src="./data/mathe.js"></script>
+  <script src="./data/pvm.js"></script>
+  <script src="./data/it.js"></script>
+  <script src="./data/bio.js"></script>
+
+  <!-- Core App Modules -->
+  <script src="./js/storage.js"></script>
+  <script src="./js/speech.js"></script>
+  <script src="./js/engine.js"></script>
+  <script src="./js/app.js"></script>
+
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
