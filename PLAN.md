@@ -2,14 +2,19 @@
 
 **Live-App:** https://istvan-csovrij.github.io/WGI_LernApp/  
 **GitHub-Repository:** https://github.com/Istvan-Csovrij/WGI_LernApp  
-**Aktuelle Version:** `v11` (Stand: 27.11.2026)  
+**Aktuelle Version:** `v12` (Stand: 28.11.2026)  
 **Zielgruppe:** Klasse 12 (J1), Wirtschaftsgymnasium – Profil Internationale Wirtschaft (WGI), Baden-Württemberg
 
 ---
 
 ## Zuletzt aktualisiert / hinzugefügt (Changelog)
 
-### `v11` – 27.11.2026 (Aktuell)
+### `v12` – 28.11.2026 (Aktuell)
+- **PVM KOMPLETT NEU (100 % echte Schulmaterialien):** Alle bisherigen Internet-Starteraufgaben in `data/pvm.js` (Anleihen/ETFs/Altersvorsorge) gelöscht und durch **14 strukturierte offene Klausur- & Rechenaufgaben** auf Basis aller 45 hochgeladenen Arbeitsblätter (A1.01–A2.02, Kurseinflussfaktoren 1–2.7, Orderzusätze, Ernst Bartels, Chartformationen), Heftaufschriebe & Schulbuchseiten (**BPE 4 / LPE 5: Geldanlage in Aktien, S. 183–202**) ersetzt – in exakter didaktischer Reihenfolge (**Block 1 bis Block 4**).
+- **NEU (PVM Lern-Reihenfolge & Formel-Spickzettel):** Eigener Reiter **`🗺️ Lern-Reihenfolge & Formel-Spickzettel`** direkt im Fach PVM mit den 4 Lernblöcken, allen Klausurformeln (Free-Float-Marktkapitalisierung, Dividendenrendite, KGV, Cashflow & KCV, Stückaktie, Meistausführungsprinzip) sowie Kurz-Überblick zu Orderzusätzen & Marktsegmenten (`js/app.js` generalisiert).
+- **FEHLER-WARNUNGEN AUS HEFT & BUCH EINGEBAUT:** Konkrete Stolperfallen direkt in den Lösungswegen & Klausurfallen berücksichtigt (u. a. BMW-Dividendenrendite `4,98 %` statt `9,98`, Hightech AG `6.500` & `84.000`, Druckfehler-Warnung auf Schulbuch S. 200 beim inneren Wert, 2-Bankarbeitstage-Abwicklung im Crash).
+
+### `v11` – 27.11.2026
 - **UX-UPGRADE (Übersichtliche Lösung ohne Text-Wand):** Die ausführliche 4-Stufen-Lösung in `js/engine.js` & `css/style.css` wurde auf **klare, aufgeräumte Reiter (Tabs)** umgestellt:
   - Startet fokussiert nur mit **`✅ 1. Lösung`** (inkl. aufklappbarer `☑️ Punkte-Checkliste`, damit nichts überlädt).
   - Mit 1 Klick einzeln umschaltbar auf **`🧭 2. Lösungsweg`** (nummerierte Karten), **`🔗 3. Zusammenhang & C1`** und **`⚠️ 4. Klausurfalle`** – oder optional **`📑 Alle zeigen`**.
@@ -60,10 +65,10 @@
 | :--- | :--- | :---: | :--- |
 | 🌍 Internationale Wirtschaft (WGI) | `data/wgi.js` | 12 | 100 % Englisch (C1/C1+) + 1-Klick DE-Hilfe, Signalwörter, Satz-Knacker |
 | 📐 Mathematik (erhöhtes Niveau) | `data/mathe.js` | 5 | Analysis, Vektorgeometrie, Stochastik (Teil A & WTR) |
-| 💶 Privates Vermögensmanagement (PVM) | `data/pvm.js` | 4 | Aktien/KGV, Anleihen/Zinsrisiko, ETFs, Altersvorsorge |
+| 💶 Privates Vermögensmanagement (PVM) | `data/pvm.js` | 14 | 100 % echte BPE-4-Materialien (Aktien, Börse, Kurseinfluss, Orderzusätze, Kennzahlen & Charts) + Formel-Spickzettel |
 | 💻 IT / Wirtschaftsinformatik | `data/it.js` | 3 | OOP/Java, Normalisierung 1.–3. NF, SQL (`JOIN`, `GROUP BY`) |
 | 🧬 Biologie | `data/bio.js` | 3 | Proteinbiosynthese, Operon-Modell, Synapsengifte |
-| **Gesamt** | **5 Fächer** | **27** | **+ unbegrenzt eigene Aufgaben via 📸 Foto/Text-Generator (Firebase-Sync)** |
+| **Gesamt** | **5 Fächer** | **37** | **+ unbegrenzt eigene Aufgaben via 📸 Foto/Text-Generator (Firebase-Sync)** |
 
 ---
 

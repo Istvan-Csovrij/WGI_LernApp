@@ -39,10 +39,10 @@ window.WGIData.subjects = [
     shortTitle: 'PVM',
     icon: '💶',
     accent: '#34d399',
-    badge: 'Wahlfach J1',
+    badge: 'BPE 4 · Aktien (Neu!)',
     priority: false,
-    subtitle: 'Aktien, Anleihen, ETFs & Altersvorsorge',
-    description: 'Rendite, Risiko, Kennzahlen (KGV, Dividendenrendite), Zinsänderungsrisiko und private Vorsorge verständlich durchrechnen.'
+    subtitle: 'BPE 4 Geldanlage in Aktien – nach deinen echten Arbeitsblättern & Buchseiten geordnet',
+    description: 'Komplett in richtiger Reihenfolge: Wesen & Arten der Aktie, Börse/XETRA/Segmente, Meistausführungsprinzip, Kurseinflussfaktoren, Orderzusätze, Fundamental- & Technische Analyse.'
   },
   {
     id: 'it',

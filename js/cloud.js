@@ -1,6 +1,6 @@
 /* ==========================================================================
    WGICloud - Automatic Cross-Device Cloud Sync via Firebase Realtime Database
-   - User enters personal Sync Code (e.g. 0906) ONCE per device (Phone/iPad/PC).
+   - User enters a personal Sync Code (min. 4 chars) ONCE per device (Phone/iPad/PC).
    - Code is hashed via SHA-256 locally; plaintext code is NEVER stored in GitHub.
    - Auto-pushes every change (debounced) & auto-pulls on load/focus/reconnect.
    - Fully offline-resilient: local changes queue safely until back online.

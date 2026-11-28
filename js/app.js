@@ -290,7 +290,11 @@
             📝 ${enUI ? `Case Studies & Exercises (${filteredTasks.length})` : `Übungen & Fallstudien (${filteredTasks.length})`}
           </button>
           <button class="tab-btn ${activeSubjectTab === 'guide' ? 'active' : ''}" data-subtab="guide">
-            🧭 ${enUI ? 'C1 Reading Strategy & Signal Words' : 'C1 Textknacker-Strategie & Signalwörter'}
+            ${
+              guide.tabLabel || guide.tabLabelEn
+                ? esc(enUI && guide.tabLabelEn ? guide.tabLabelEn : guide.tabLabel || guide.tabLabelEn)
+                : `🧭 ${enUI ? 'C1 Reading Strategy & Signal Words' : 'C1 Textknacker-Strategie & Signalwörter'}`
+            }
           </button>
         </div>
       `
@@ -544,10 +548,37 @@
   }
 
   /* ========================================================================
-     WGI Context & Heavy Text Comprehension Guide (English-First + DE Toggle)
+     Subject Strategy / Formula / C1 Context Guide (WGI, PVM & future subjects)
      ======================================================================== */
   function renderContextGuide(container, guide, subjectId, enUI) {
     const pick = (enVal, deVal) => (enUI ? enVal || deVal || '' : deVal || enVal || '');
+    const allowAudio = guide.hasAudio !== false;
+    const tableTitle =
+      pick(guide.tableTitleEn, guide.tableTitle) ||
+      (enUI
+        ? '🚦 Signal-Word Compass (How Sentences Change Direction)'
+        : '🚦 Signalwort-Kompass (Wie Sätze ihre Richtung drehen)');
+    const tableIntro =
+      pick(guide.tableIntroEn, guide.tableIntro) ||
+      (enUI
+        ? 'Click 🔊 to hear the C1 example sentences aloud and train your instinct for complex exam prose.'
+        : 'Tippe auf 🔊, um die englischen Beispielsätze laut zu hören und das Sprachgefühl für schwere Klausurtexte zu trainieren.');
+    const col1 = pick(guide.col1En, guide.col1) || (enUI ? 'Logic Type' : 'Logik-Typ');
+    const col2 = pick(guide.col2En, guide.col2) || (enUI ? 'C1 Signal Words' : 'Typische Signalwörter');
+    const col3 =
+      pick(guide.col3En, guide.col3) ||
+      (enUI ? 'Effect on Meaning & Example' : 'Bedeutung für den Zusammenhang & Beispiel');
+    const boxesTitle =
+      pick(guide.boxesTitleEn, guide.boxesTitle) ||
+      (enUI
+        ? '🎯 Key Exam Operators (International Business C1)'
+        : '🎯 Wichtige englische Klausur-Operatoren (BW Wirtschaftsgymnasium)');
+    const ctaLabel =
+      pick(guide.ctaLabelEn, guide.ctaLabel) ||
+      (enUI
+        ? '📝 Practice on C1 Case Studies Now →'
+        : '📝 Jetzt direkt an englischen Fallstudien üben →');
+
     container.innerHTML = `
       <div class="info-card" style="margin-bottom:16px;">
         <h3>🧭 ${esc(pick(guide.titleEn, guide.title))}</h3>
@@ -555,7 +586,7 @@
       </div>
 
       <div class="card-grid" style="margin-bottom:18px;">
-        ${guide.strategySteps
+        ${(guide.strategySteps || [])
           .map(
             (st) => `
             <div class="info-card">
@@ -568,33 +599,39 @@
       </div>
 
       <div class="info-card" style="margin-bottom:18px; overflow-x:auto;">
-        <h3>🚦 ${enUI ? 'Signal-Word Compass (How Sentences Change Direction)' : 'Signalwort-Kompass (Wie Sätze ihre Richtung drehen)'}</h3>
-        <p class="muted-text">${
-          enUI
-            ? 'Click 🔊 to hear the C1 example sentences aloud and train your instinct for complex exam prose.'
-            : 'Tippe auf 🔊, um die englischen Beispielsätze laut zu hören und das Sprachgefühl für schwere Klausurtexte zu trainieren.'
-        }</p>
+        <h3>${esc(tableTitle)}</h3>
+        <p class="muted-text">${esc(tableIntro)}</p>
         <table class="connector-table">
           <thead>
             <tr>
-              <th>${enUI ? 'Logic Type' : 'Logik-Typ'}</th>
-              <th>${enUI ? 'C1 Signal Words' : 'Typische Signalwörter'}</th>
-              <th>${enUI ? 'Effect on Meaning & Example' : 'Bedeutung für den Zusammenhang & Beispiel'}</th>
+              <th>${esc(col1)}</th>
+              <th>${esc(col2)}</th>
+              <th>${esc(col3)}</th>
             </tr>
           </thead>
           <tbody>
-            ${guide.connectors
+            ${(guide.connectors || [])
               .map(
                 (c, idx) => `
                 <tr>
                   <td><strong>${esc(pick(c.categoryEn, c.category))}</strong></td>
                   <td><span class="badge badge-schwer" style="white-space:normal;">${esc(c.words)}</span></td>
                   <td>
-                    <div style="margin-bottom:6px; color:var(--text-soft);">${esc(pick(c.effectEn, c.effect))}</div>
-                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                      <em style="color:var(--primary);">“${esc(c.example)}”</em>
-                      <button class="icon-btn-sm btn-speak-guide" data-guide-ex="${idx}" title="${enUI ? 'Listen' : 'Beispiel anhören'}">🔊</button>
-                    </div>
+                    <div style="margin-bottom:${c.example ? '6px' : '0'}; color:var(--text-soft);">${esc(pick(c.effectEn, c.effect))}</div>
+                    ${
+                      c.example
+                        ? `
+                          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <em style="color:var(--primary);">“${esc(c.example)}”</em>
+                            ${
+                              allowAudio
+                                ? `<button class="icon-btn-sm btn-speak-guide" data-guide-ex="${idx}" title="${enUI ? 'Listen' : 'Beispiel anhören'}">🔊</button>`
+                                : ''
+                            }
+                          </div>
+                        `
+                        : ''
+                    }
                   </td>
                 </tr>
               `
@@ -605,9 +642,9 @@
       </div>
 
       <div class="info-card">
-        <h3>🎯 ${enUI ? 'Key Exam Operators (International Business C1)' : 'Wichtige englische Klausur-Operatoren (BW Wirtschaftsgymnasium)'}</h3>
+        <h3>${esc(boxesTitle)}</h3>
         <div class="card-grid" style="margin-top:10px;">
-          ${guide.operators
+          ${(guide.operators || [])
             .map(
               (o) => `
               <div style="padding:12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border);">
@@ -620,7 +657,7 @@
         </div>
         <div style="margin-top:16px;">
           <button class="btn btn-primary" id="btnGuideToTasks">
-            📝 ${enUI ? 'Practice on C1 Case Studies Now →' : 'Jetzt direkt an englischen Fallstudien üben →'}
+            ${esc(ctaLabel)}
           </button>
         </div>
       </div>
@@ -630,7 +667,7 @@
       btn.addEventListener('click', () => {
         const idx = Number(btn.getAttribute('data-guide-ex'));
         const item = guide.connectors[idx];
-        if (item) window.WGISpeech.speak(item.example, 'en-GB');
+        if (item && item.example) window.WGISpeech.speak(item.example, 'en-GB');
       });
     });
 
