@@ -82,6 +82,7 @@
     let showSignals = false;
     let showBreakdown = false;
     let solutionVisible = false;
+    let activeSolTab = 'result'; // 'result' | 'steps' | 'context' | 'trap' | 'all'
     let selectedOption = null;
 
     function pick(enVal, deVal) {
@@ -279,90 +280,128 @@
       const solContext = pick(sol.contextAnalysis, sol.contextAnalysisDe);
       const solTrap = pick(sol.examTrap, sol.examTrapDe);
 
-      const solutionHtml = solutionVisible
+      const showStage = (key) => activeSolTab === 'all' || activeSolTab === key;
+
+      const resultStageHtml = `
+        <div class="solution-stage stage-result">
+          <h4>✅ ${enUI ? 'Model Answer / Key Result' : 'Musterlösung / Ergebnis'}</h4>
+          <p style="margin:0; white-space:pre-line;">${escapeHtml(solShort)}</p>
+          ${
+            solChecklist && solChecklist.length
+              ? `
+                <details class="checklist-details">
+                  <summary>☑️ ${
+                    enUI
+                      ? `Self-Check Criteria (${solChecklist.length} points – click to tick off)`
+                      : `Punkte-Selbstcheck (${solChecklist.length} Kriterien – zum Abhaken aufklappen)`
+                  }</summary>
+                  <div class="checklist-box">
+                    ${solChecklist
+                      .map(
+                        (item) => `
+                        <label class="checklist-item">
+                          <input type="checkbox" />
+                          <span>${escapeHtml(item)}</span>
+                        </label>
+                      `
+                      )
+                      .join('')}
+                  </div>
+                </details>
+              `
+              : ''
+          }
+        </div>
+      `;
+
+      const stepsStageHtml = `
+        <div class="solution-stage stage-steps">
+          <h4>🧭 ${enUI ? 'Step-by-Step Reasoning' : 'Schritt-für-Schritt-Lösungsweg'}</h4>
+          <ol class="step-list">
+            ${solSteps
+              .map(
+                (st, i) => `<li><span class="step-num">${i + 1}</span><span>${escapeHtml(st)}</span></li>`
+              )
+              .join('')}
+          </ol>
+        </div>
+      `;
+
+      const contextStageHtml = solContext
         ? `
-          <div class="solution-panel" id="solutionPanel">
-            <div class="solution-stage stage-result">
-              <h4>✅ ${enUI ? '1. Model Answer / Key Result' : '1. Kernantwort / Ergebnis'}</h4>
-              <p style="margin:0; white-space:pre-line;">${escapeHtml(solShort)}</p>
-              ${
-                solChecklist && solChecklist.length
-                  ? `
-                    <div class="checklist-box">
-                      <strong style="font-size:0.84rem; color:var(--text-muted); margin-top:6px;">
-                        ${
-                          enUI
-                            ? 'Self-Check (Tick off what you included in your own written answer):'
-                            : 'Punkte-Selbstcheck (Hake ab, was du in deiner eigenen Antwort hattest):'
-                        }
-                      </strong>
-                      ${solChecklist
+          <div class="solution-stage stage-context">
+            <h4>🔗 ${enUI ? 'Context, Text Logic & C1 Phrasing' : 'Textzusammenhang, Logik & Sprachhilfe'}</h4>
+            <p style="margin:0; color:var(--text-soft); white-space:pre-line;">${escapeHtml(solContext)}</p>
+            ${
+              sol.usefulPhrases && sol.usefulPhrases.length
+                ? `
+                  <div style="margin-top:12px;">
+                    <strong style="font-size:0.83rem; color:var(--text-muted);">
+                      🗣️ ${enUI ? 'C1 Exam Phrasing (click to listen / click again to stop):' : 'C1 Klausur-Satzbausteine (anklicken zum Anhören / Stoppen):'}
+                    </strong>
+                    <div class="phrase-chips">
+                      ${sol.usefulPhrases
                         .map(
-                          (item) => `
-                          <label class="checklist-item">
-                            <input type="checkbox" />
-                            <span>${escapeHtml(item)}</span>
-                          </label>
+                          (ph, idx) => `
+                          <button class="phrase-chip" data-useful-idx="${idx}" title="${enUI ? 'Listen / Stop' : 'Anhören / Stoppen'}">
+                            <span>🔊</span>
+                            <span>${escapeHtml(ph)}</span>
+                          </button>
                         `
                         )
                         .join('')}
                     </div>
-                  `
-                  : ''
-              }
-            </div>
-
-            <div class="solution-stage stage-steps">
-              <h4>🧭 ${enUI ? '2. Step-by-Step Reasoning' : '2. Schritt-für-Schritt-Lösungsweg'}</h4>
-              <ol class="step-list">
-                ${solSteps.map((st) => `<li>${escapeHtml(st)}</li>`).join('')}
-              </ol>
-            </div>
-
-            ${
-              solContext
-                ? `
-                  <div class="solution-stage stage-context">
-                    <h4>🔗 ${enUI ? '3. Context, Text Logic & C1 Language Notes' : '3. Textzusammenhang, Logik & Sprachhilfe'}</h4>
-                    <p style="margin:0; color:var(--text-soft); white-space:pre-line;">${escapeHtml(solContext)}</p>
-                    ${
-                      sol.usefulPhrases && sol.usefulPhrases.length
-                        ? `
-                          <div style="margin-top:10px;">
-                            <strong style="font-size:0.83rem; color:var(--text-muted);">
-                              🗣️ ${enUI ? 'C1 Exam Phrasing (click to listen):' : 'C1 Klausur-Satzbausteine (anklicken zum Anhören):'}
-                            </strong>
-                            <div class="phrase-chips">
-                              ${sol.usefulPhrases
-                                .map(
-                                  (ph, idx) => `
-                                  <button class="phrase-chip" data-useful-idx="${idx}" title="${enUI ? 'Listen' : 'Anhören'}">
-                                    <span>🔊</span>
-                                    <span>${escapeHtml(ph)}</span>
-                                  </button>
-                                `
-                                )
-                                .join('')}
-                            </div>
-                          </div>
-                        `
-                        : ''
-                    }
                   </div>
                 `
                 : ''
             }
+          </div>
+        `
+        : '';
 
-            ${
-              solTrap
-                ? `
-                  <div class="solution-stage stage-trap">
-                    <h4>⚠️ ${enUI ? '4. Typical Exam Trap (Watch Out!)' : '4. Typische Klausurfalle („Darauf achten!“)'}</h4>
-                    <p style="margin:0; color:var(--text-soft);">${escapeHtml(solTrap)}</p>
-                  </div>
-                `
-                : ''
-            }
+      const trapStageHtml = solTrap
+        ? `
+          <div class="solution-stage stage-trap">
+            <h4>⚠️ ${enUI ? 'Typical Exam Trap (Watch Out!)' : 'Typische Klausurfalle („Darauf achten!“)'}</h4>
+            <p style="margin:0; color:var(--text-soft);">${escapeHtml(solTrap)}</p>
+          </div>
+        `
+        : '';
+
+      const solutionHtml = solutionVisible
+        ? `
+          <div class="solution-panel" id="solutionPanel">
+            <div class="solution-tabs-bar">
+              <div class="solution-tabs" role="tablist">
+                <button type="button" class="sol-tab-btn ${activeSolTab === 'result' ? 'active' : ''}" data-sol-tab="result">
+                  ✅ ${enUI ? '1. Answer' : '1. Lösung'}
+                </button>
+                <button type="button" class="sol-tab-btn ${activeSolTab === 'steps' ? 'active' : ''}" data-sol-tab="steps">
+                  🧭 ${enUI ? '2. Steps' : '2. Rechen-/Lösungsweg'}
+                </button>
+                ${
+                  solContext
+                    ? `<button type="button" class="sol-tab-btn ${activeSolTab === 'context' ? 'active' : ''}" data-sol-tab="context">
+                        🔗 ${enUI ? '3. Context & C1' : '3. Zusammenhang'}
+                      </button>`
+                    : ''
+                }
+                ${
+                  solTrap
+                    ? `<button type="button" class="sol-tab-btn ${activeSolTab === 'trap' ? 'active' : ''}" data-sol-tab="trap">
+                        ⚠️ ${enUI ? '4. Exam Trap' : '4. Klausurfalle'}
+                      </button>`
+                    : ''
+                }
+              </div>
+              <button type="button" class="sol-tab-btn ${activeSolTab === 'all' ? 'active' : ''}" data-sol-tab="all">
+                📑 ${enUI ? 'Show All' : 'Alle zeigen'}
+              </button>
+            </div>
+            ${showStage('result') ? resultStageHtml : ''}
+            ${showStage('steps') ? stepsStageHtml : ''}
+            ${showStage('context') ? contextStageHtml : ''}
+            ${showStage('trap') ? trapStageHtml : ''}
           </div>
         `
         : '';
@@ -509,9 +548,17 @@
       if (btnReveal) {
         btnReveal.addEventListener('click', () => {
           solutionVisible = !solutionVisible;
+          if (solutionVisible) activeSolTab = 'result';
           mount();
         });
       }
+
+      container.querySelectorAll('[data-sol-tab]').forEach((tabBtn) => {
+        tabBtn.addEventListener('click', () => {
+          activeSolTab = tabBtn.getAttribute('data-sol-tab');
+          mount();
+        });
+      });
 
       container.querySelectorAll('.phrase-chip').forEach((chip) => {
         chip.addEventListener('click', () => {

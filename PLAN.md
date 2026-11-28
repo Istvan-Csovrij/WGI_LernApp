@@ -2,14 +2,19 @@
 
 **Live-App:** https://istvan-csovrij.github.io/WGI_LernApp/  
 **GitHub-Repository:** https://github.com/Istvan-Csovrij/WGI_LernApp  
-**Aktuelle Version:** `v10` (Stand: 27.11.2026)  
+**Aktuelle Version:** `v11` (Stand: 27.11.2026)  
 **Zielgruppe:** Klasse 12 (J1), Wirtschaftsgymnasium – Profil Internationale Wirtschaft (WGI), Baden-Württemberg
 
 ---
 
 ## Zuletzt aktualisiert / hinzugefügt (Changelog)
 
-### `v10` – 27.11.2026 (Aktuell)
+### `v11` – 27.11.2026 (Aktuell)
+- **UX-UPGRADE (Übersichtliche Lösung ohne Text-Wand):** Die ausführliche 4-Stufen-Lösung in `js/engine.js` & `css/style.css` wurde auf **klare, aufgeräumte Reiter (Tabs)** umgestellt:
+  - Startet fokussiert nur mit **`✅ 1. Lösung`** (inkl. aufklappbarer `☑️ Punkte-Checkliste`, damit nichts überlädt).
+  - Mit 1 Klick einzeln umschaltbar auf **`🧭 2. Lösungsweg`** (nummerierte Karten), **`🔗 3. Zusammenhang & C1`** und **`⚠️ 4. Klausurfalle`** – oder optional **`📑 Alle zeigen`**.
+
+### `v10` – 27.11.2026
 - **FIX (Vorlesen stoppen):** Sprachausgabe in `js/speech.js` auf eine sichere, abbrechbare Satz-für-Satz-Steuerung (inkl. Chrome/Windows-Cancel-Fix) umgestellt + global sichtbarer roter **`⏹️ Stopp`-Button** direkt in der oberen Leiste, sobald vorgelesen wird (plus Klick auf einen Satzbaustein schaltet das Vorlesen ebenfalls wieder aus).
 - **FIX (Restliche Multiple-Choice-Texte bereinigt):** Letzte verbliebene MC-Formulierungen („Eliminate distractors A/C/D“, „options with extreme absolutes“) in `data/wgi.js` entfernt und die Selbstcheck-Beschriftung in `js/engine.js` klar als eigene Bewertungs-Checkliste markiert.
 
