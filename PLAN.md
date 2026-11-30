@@ -2,14 +2,22 @@
 
 **Live-App:** https://istvan-csovrij.github.io/WGI_LernApp/  
 **GitHub-Repository:** https://github.com/Istvan-Csovrij/WGI_LernApp  
-**Aktuelle Version:** `v14` (Stand: 30.11.2026)  
+**Aktuelle Version:** `v15` (Stand: 30.11.2026)  
 **Zielgruppe:** Klasse 12 (J1), Wirtschaftsgymnasium – Profil Internationale Wirtschaft (WGI), Baden-Württemberg
 
 ---
 
 ## Zuletzt aktualisiert / hinzugefügt (Changelog)
 
-### `v14` – 30.11.2026 (Aktuell)
+### `v15` – 30.11.2026 (Aktuell)
+- **MATHE eN KOMPLETT NEU (100 % passgenau zu den offiziellen KA-Themen, genau wie PVM!):**
+  - Alle bisherigen generischen Starteraufgaben & Starterklausuren (mit Produktregel, Vektoren, Stochastik) gelöscht und durch **`📐 Kapitel 1: Monotonie, Umkehrfunktion, Änderungsraten, Ableitung & Tangente`** (`status: 'active'` → **`🎯 Aktuelles Thema (KA-Fokus)`**) ersetzt (`data/mathe.js`, `data/exams-mathe.js`).
+  - **Exakt nach Lehrer-Vorgabe (S. 102–103):** **OHNE Produktregel** und **OHNE h-Methode!**
+  - **14 strukturierte offene Aufgaben** in 4 logischen Blöcken (Monotonie & Umkehrfunktion inkl. Einschränkung & e/ln, mittlere & momentane Änderungsrate, Ableitungsregeln inkl. Brüche/Wurzeln/Trig/Kettenregel + NEW-Regel, Tangente/Normale/Steigungswinkel & äußeres Tangentenproblem).
+  - **Neuer Mathe-Spickzettel (`🗺️ Lern-Reihenfolge & Formel-Spickzettel`)** direkt im Kapitel 1.
+  - **5 brandneue, 100 % passgenaue Probe-Klassenarbeiten** (`data/exams-mathe.js`, 30–40 VP, 45–60 Min., mit BW 0–15 NP Auswertung & Cloud-Sync).
+
+### `v14` – 30.11.2026
 - **NEU (Klassenarbeits-Simulation – 5 vollständige Probe-Klassenarbeiten pro Fach / pro Kapitel!):**
   - Neuer Reiter **`🎓 Klassenarbeits-Simulation (5)`** direkt in jedem Fach und in jedem Kapitel (`js/exam-engine.js`, `js/app.js`, `css/style.css`).
   - **25 komplette, 100 % offene Probe-Klassenarbeiten** mit frischen Zahlen & Fällen (kein bloßes Auswendiglernen der Übungsaufgaben!):
@@ -80,11 +88,11 @@
 | Fach | Datei | Offene Übungen | Probe-Klassenarbeiten | Niveau / Besonderheit |
 | :--- | :--- | :---: | :---: | :--- |
 | 🌍 Internationale Wirtschaft (WGI) | `data/wgi.js` + `exams-core.js` | 12 | **5** | 100 % Englisch (C1/C1+) + 1-Klick DE-Hilfe, Signalwörter, Satz-Knacker |
-| 📐 Mathematik (erhöhtes Niveau) | `data/mathe.js` + `exams-core.js` | 5 | **5** | Analysis, Vektorgeometrie, Stochastik (Teil A & WTR) |
+| 📐 Mathematik (erhöhtes Niveau) | `data/mathe.js` + `exams-mathe.js` | 14 | **5** | Kapitel 1 (🎯 KA-Fokus): Monotonie/Umkehrfunktion, Änderungsraten, Ableitungen (ohne Produktregel/h-Methode) & Tangente |
 | 💶 Privates Vermögensmanagement (PVM) | `data/pvm.js` + `exams-pvm.js` | 14 | **5** | Kapitel 1 (25.11.–30.11.2026 abgeschlossen): 100 % echte BPE-4-Inhalte + Spickzettel |
 | 💻 IT / Wirtschaftsinformatik | `data/it.js` + `exams-core.js` | 3 | **5** | OOP/Java, UML, ER, Normalisierung 1.–3. NF, SQL (`JOIN`, `GROUP BY`, `HAVING`) |
 | 🧬 Biologie | `data/bio.js` + `exams-core.js` | 3 | **5** | DNA/Proteinbiosynthese, Operon, PCR/Gel, Ruhe-/Aktionspotenzial, Synapsengifte |
-| **Gesamt** | **5 Fächer** | **37** | **25** | **+ unbegrenzt eigene Aufgaben via 📸 Foto/Text-Generator (Firebase-Sync)** |
+| **Gesamt** | **5 Fächer** | **46** | **25** | **+ unbegrenzt eigene Aufgaben via 📸 Foto/Text-Generator (Firebase-Sync)** |
 
 ---
 

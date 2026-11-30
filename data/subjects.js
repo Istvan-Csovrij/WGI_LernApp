@@ -32,10 +32,10 @@ window.WGIData.subjects = [
     shortTitle: 'Mathe eN',
     icon: '📐',
     accent: '#a78bfa',
-    badge: 'eAN · J1',
+    badge: '🎯 KA-Fokus · Kapitel 1',
     priority: false,
-    subtitle: 'Analysis, Vektorgeometrie & Stochastik – Teil A & WTR',
-    description: 'Schritt-für-Schritt-Rechenwege, Ableitungsregeln, Kurvendiskussion, Vektoren im Raum und sicheres Arbeiten mit Operatoren.'
+    subtitle: 'Kapitel 1 (aktuell): Monotonie, Umkehrfunktion, Änderungsraten, Ableitung & Tangente (ohne Produktregel/h-Methode)',
+    description: '100 % passgenau für deine Mathe-eAN-Klassenarbeit (S. 102–103): 14 offene Aufgaben in richtiger Reihenfolge, Formel-Spickzettel & 5 komplette Probe-Klassenarbeiten.'
   },
   {
     id: 'pvm',
