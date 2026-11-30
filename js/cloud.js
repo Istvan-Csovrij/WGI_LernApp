@@ -91,7 +91,8 @@
       planDone: st.planDone || {},
       exams: st.exams || [],
       customTasks: st.customTasks || {},
-      taskStatus: st.taskStatus || {}
+      taskStatus: st.taskStatus || {},
+      examResults: st.examResults || {}
       // Note: geminiApiKey and cloudProfileHash are intentionally NOT sent to cloud
     };
   }

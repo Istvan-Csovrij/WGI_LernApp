@@ -2,14 +2,24 @@
 
 **Live-App:** https://istvan-csovrij.github.io/WGI_LernApp/  
 **GitHub-Repository:** https://github.com/Istvan-Csovrij/WGI_LernApp  
-**Aktuelle Version:** `v13` (Stand: 30.11.2026)  
+**Aktuelle Version:** `v14` (Stand: 30.11.2026)  
 **Zielgruppe:** Klasse 12 (J1), Wirtschaftsgymnasium – Profil Internationale Wirtschaft (WGI), Baden-Württemberg
 
 ---
 
 ## Zuletzt aktualisiert / hinzugefügt (Changelog)
 
-### `v13` – 30.11.2026 (Aktuell)
+### `v14` – 30.11.2026 (Aktuell)
+- **NEU (Klassenarbeits-Simulation – 5 vollständige Probe-Klassenarbeiten pro Fach / pro Kapitel!):**
+  - Neuer Reiter **`🎓 Klassenarbeits-Simulation (5)`** direkt in jedem Fach und in jedem Kapitel (`js/exam-engine.js`, `js/app.js`, `css/style.css`).
+  - **25 komplette, 100 % offene Probe-Klassenarbeiten** mit frischen Zahlen & Fällen (kein bloßes Auswendiglernen der Übungsaufgaben!):
+    - **PVM Kapitel 1 (`data/exams-pvm.js`):** 5 Klausuren (100 % echte BPE-4-Inhalte: AG/Rechte, Börse/Free Float/neues Meistausführungs-Orderbuch, Kurseinfluss/Orderzusätze, Kennzahlen/Nutzwertanalyse, Gesamt-Klausur inkl. Chartformationen).
+    - **WGI (`data/exams-core.js`):** 5 C1/C1+-Klausuren (100 % Englisch + 1-Klick-DE-Hilfe: Nearshoring, Zölle/Protektionismus, ESG/CBAM, Geldpolitik/Wechselkurse, OECD-Mindeststeuer).
+    - **Mathe eN, IT / WI & Biologie (`data/exams-core.js`):** jeweils 5 realistische J1-Klausuren (insgesamt 15 Klausuren).
+  - **Echte Klausur-Funktionen:** Live-Countdown-Timer (Pause/Ausblenden), gesperrte Musterlösungen bis zur Abgabe, Diktierfunktion (`🎙️`), interaktive **VP-Punkte-Checkliste** im Korrekturmodus, automatische **BW-Oberstufen-Notenberechnung (0–15 Notenpunkte + Schulnote)** und automatischer **Firebase Cloud-Sync** der Bestwerte (`examResults` in `js/storage.js` & `js/cloud.js`).
+- **Kapitel-Kacheln 100 % vollwertig zum Weiterüben:** Beim Öffnen einer Kapitel-Kachel (auch abgeschlossener Kapitel) bleibt der gewohnte Übungsbereich inklusive Schwierigkeitswahl, Themenfilter, Spickzettel & 5 Klassenarbeiten vollständig nutzbar.
+
+### `v13` – 30.11.2026
 - **NEU (Kapitel-Kachel-System pro Fach – kein Vermischen alter & neuer Themen!):**
   - Wiederverwendbare Kapitel-Architektur (`window.WGIData.chaptersBySubject`) in `js/app.js`, `css/style.css` & `data/subjects.js` eingeführt: Jedes Fach kann beliebig viele Kapitel-Kacheln mit **Titel, Zeitraum (`📅`) & Status (`🎯 Aktuelles Thema` vs. `✅ Abgeschlossen / Archiv`)** erhalten.
   - **Aktuelle Themen vs. Archiv strikt getrennt:** Beim Öffnen eines Faches mit Kapiteln erscheinen zuerst die **Kapitel-Kacheln** – aktuelle Kapitel stehen im Fokus oben, abgeschlossene Kapitel liegen sauber darunter im Archiv (nur bei Bedarf öffnen). Auch im **Schwächen-Radar** werden abgeschlossene Kapitel automatisch ausgeblendet und nur bei Bedarf aufklappbar angezeigt.
@@ -67,14 +77,14 @@
 
 ## Aktueller Aufgaben-Bestand (Feste Grundpakete)
 
-| Fach | Datei | Anzahl offene Aufgaben | Niveau / Besonderheit |
-| :--- | :--- | :---: | :--- |
-| 🌍 Internationale Wirtschaft (WGI) | `data/wgi.js` | 12 | 100 % Englisch (C1/C1+) + 1-Klick DE-Hilfe, Signalwörter, Satz-Knacker |
-| 📐 Mathematik (erhöhtes Niveau) | `data/mathe.js` | 5 | Analysis, Vektorgeometrie, Stochastik (Teil A & WTR) |
-| 💶 Privates Vermögensmanagement (PVM) | `data/pvm.js` | 14 | 100 % echte BPE-4-Materialien (Aktien, Börse, Kurseinfluss, Orderzusätze, Kennzahlen & Charts) + Formel-Spickzettel |
-| 💻 IT / Wirtschaftsinformatik | `data/it.js` | 3 | OOP/Java, Normalisierung 1.–3. NF, SQL (`JOIN`, `GROUP BY`) |
-| 🧬 Biologie | `data/bio.js` | 3 | Proteinbiosynthese, Operon-Modell, Synapsengifte |
-| **Gesamt** | **5 Fächer** | **37** | **+ unbegrenzt eigene Aufgaben via 📸 Foto/Text-Generator (Firebase-Sync)** |
+| Fach | Datei | Offene Übungen | Probe-Klassenarbeiten | Niveau / Besonderheit |
+| :--- | :--- | :---: | :---: | :--- |
+| 🌍 Internationale Wirtschaft (WGI) | `data/wgi.js` + `exams-core.js` | 12 | **5** | 100 % Englisch (C1/C1+) + 1-Klick DE-Hilfe, Signalwörter, Satz-Knacker |
+| 📐 Mathematik (erhöhtes Niveau) | `data/mathe.js` + `exams-core.js` | 5 | **5** | Analysis, Vektorgeometrie, Stochastik (Teil A & WTR) |
+| 💶 Privates Vermögensmanagement (PVM) | `data/pvm.js` + `exams-pvm.js` | 14 | **5** | Kapitel 1 (25.11.–30.11.2026 abgeschlossen): 100 % echte BPE-4-Inhalte + Spickzettel |
+| 💻 IT / Wirtschaftsinformatik | `data/it.js` + `exams-core.js` | 3 | **5** | OOP/Java, UML, ER, Normalisierung 1.–3. NF, SQL (`JOIN`, `GROUP BY`, `HAVING`) |
+| 🧬 Biologie | `data/bio.js` + `exams-core.js` | 3 | **5** | DNA/Proteinbiosynthese, Operon, PCR/Gel, Ruhe-/Aktionspotenzial, Synapsengifte |
+| **Gesamt** | **5 Fächer** | **37** | **25** | **+ unbegrenzt eigene Aufgaben via 📸 Foto/Text-Generator (Firebase-Sync)** |
 
 ---
 

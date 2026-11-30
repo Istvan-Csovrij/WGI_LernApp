@@ -6,9 +6,11 @@ window.WGIData = window.WGIData || {
   subjects: [],
   tasksBySubject: {},
   guidesBySubject: {},
-  chaptersBySubject: {}
+  chaptersBySubject: {},
+  examsBySubject: {}
 };
 window.WGIData.chaptersBySubject = window.WGIData.chaptersBySubject || {};
+window.WGIData.examsBySubject = window.WGIData.examsBySubject || {};
 
 window.WGIData.subjects = [
   {

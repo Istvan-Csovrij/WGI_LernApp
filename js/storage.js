@@ -227,6 +227,7 @@
       cloudProfileHash: '',
       customTasks: {}, // { [subjectId]: [ { id, isCustomTask: true, ... } ] }
       taskStatus: {},
+      examResults: {}, // { [examId]: { bestPoints, maxPoints, bestNp, bestGrade, lastPoints, lastNp, attempts, updatedAt } }
       planDone: {},
       exams: [
         {
@@ -287,7 +288,8 @@
       planDone: remote.planDone && typeof remote.planDone === 'object' ? remote.planDone : {},
       exams: Array.isArray(remote.exams) ? remote.exams : state.exams,
       customTasks: remote.customTasks && typeof remote.customTasks === 'object' ? remote.customTasks : (state.customTasks || {}),
-      taskStatus: remote.taskStatus && typeof remote.taskStatus === 'object' ? remote.taskStatus : {}
+      taskStatus: remote.taskStatus && typeof remote.taskStatus === 'object' ? remote.taskStatus : {},
+      examResults: remote.examResults && typeof remote.examResults === 'object' ? remote.examResults : (state.examResults || {})
     });
     save({ silentCloud: true });
     return state;
@@ -501,6 +503,32 @@
     save();
   }
 
+  function getExamResult(examId) {
+    const map = state.examResults || {};
+    return map[examId] || null;
+  }
+
+  function saveExamResult(examId, { earnedPoints, maxPoints, np, grade, elapsedSeconds }) {
+    if (!state.examResults) state.examResults = {};
+    const prev = state.examResults[examId] || {};
+    const prevBest = typeof prev.bestPoints === 'number' ? prev.bestPoints : -1;
+    const isNewBest = earnedPoints >= prevBest;
+    state.examResults[examId] = {
+      bestPoints: isNewBest ? earnedPoints : prev.bestPoints,
+      maxPoints,
+      bestNp: isNewBest ? np : prev.bestNp,
+      bestGrade: isNewBest ? grade : prev.bestGrade,
+      lastPoints: earnedPoints,
+      lastNp: np,
+      lastGrade: grade,
+      lastElapsedSeconds: elapsedSeconds || 0,
+      attempts: (prev.attempts || 0) + 1,
+      updatedAt: Date.now()
+    };
+    save();
+    return state.examResults[examId];
+  }
+
   function exportJson() {
     const copy = Object.assign({}, state, { geminiApiKey: '' });
     return JSON.stringify(copy, null, 2);
@@ -582,6 +610,8 @@
     getCustomTasks,
     addCustomTasks,
     deleteCustomTask,
+    getExamResult,
+    saveExamResult,
     exportJson,
     importJson,
     encodeSyncPayload,

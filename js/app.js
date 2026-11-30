@@ -26,6 +26,13 @@
     return (window.WGIData.chaptersBySubject && window.WGIData.chaptersBySubject[subjectId]) || [];
   }
 
+  function getExamsForScope(subjectId, chapterId = null) {
+    const all = (window.WGIData.examsBySubject && window.WGIData.examsBySubject[subjectId]) || [];
+    if (chapterId === '__custom__') return [];
+    if (chapterId) return all.filter((e) => e.chapterId === chapterId);
+    return all;
+  }
+
   function getChapter(subjectId, chapterId) {
     return getChaptersForSubject(subjectId).find((c) => c.id === chapterId) || null;
   }
@@ -173,6 +180,7 @@
   function renderHome() {
     hideGlossaryPopover();
     window.WGISpeech.stop();
+    if (window.WGIExamEngine) window.WGIExamEngine.stopTimer();
 
     const allTasks = getAllTasks();
     const reviewTasks = allTasks.filter((t) => {
@@ -332,6 +340,7 @@
   }
 
   function renderChapterOverview(subjectId, chapters) {
+    if (window.WGIExamEngine) window.WGIExamEngine.stopTimer();
     const subject = getSubject(subjectId);
     if (!subject) return renderHome();
 
@@ -342,6 +351,7 @@
 
     const renderChapterCard = (ch) => {
       const st = getChapterStats(subjectId, ch.id);
+      const chExams = getExamsForScope(subjectId, ch.id);
       const isCompleted = ch.status === 'completed';
       const statusText = ch.statusLabel || (isCompleted ? '✅ Abgeschlossen' : '🎯 Aktuelles Thema');
       return `
@@ -357,14 +367,14 @@
           <h3>${ch.icon ? `${ch.icon} ` : ''}${esc(ch.title)}</h3>
           <p class="tile-desc">${esc(ch.summary || '')}</p>
           <div class="tile-meta">
-            <span>${st.total} Aufgaben${ch.guide ? ' · 🗺️ Spickzettel' : ''}</span>
+            <span>${st.total} Aufgaben${chExams.length ? ` · 🎓 ${chExams.length} Klausuren` : ''}${ch.guide ? ' · 🗺️ Spickzettel' : ''}</span>
             <span>${st.verstanden} / ${st.total} verstanden (${st.pct} %)</span>
           </div>
           <div class="progress-track">
             <div class="progress-fill" style="width: ${st.pct}%"></div>
           </div>
           <div class="chapter-cta">
-            ${isCompleted ? 'Bei Bedarf zum Wiederholen öffnen →' : 'Jetzt gezielt für dieses Kapitel lernen →'}
+            ${isCompleted ? 'Öffnen & wie gewohnt üben / Klausuren schreiben →' : 'Jetzt gezielt für dieses Kapitel lernen →'}
           </div>
         </button>
       `;
@@ -488,8 +498,13 @@
 
     const allSubTasks = chapterId ? getTasksForChapter(subjectId, chapterId) : getTasksForSubject(subjectId);
     const guide = activeChapter ? activeChapter.guide || null : chapterId === '__custom__' ? null : window.WGIData.guidesBySubject[subjectId];
+    const scopeExams = getExamsForScope(subjectId, chapterId);
     const topics = ['all', ...Array.from(new Set(allSubTasks.map((t) => t.topic)))];
     const filteredTasks = getFilteredTasksForSubject(subjectId, chapterId);
+
+    if (activeSubjectTab === 'exams' && scopeExams.length === 0) activeSubjectTab = 'tasks';
+    if (activeSubjectTab === 'guide' && !guide) activeSubjectTab = 'tasks';
+    if (activeSubjectTab !== 'exams' && window.WGIExamEngine) window.WGIExamEngine.stopTimer();
 
     if (activeTaskIndex >= filteredTasks.length) activeTaskIndex = 0;
 
@@ -525,22 +540,38 @@
       `
       : '';
 
-    const tabsHtml = guide
-      ? `
+    const tabsHtml =
+      guide || scopeExams.length > 0
+        ? `
         <div class="subnav-tabs">
           <button class="tab-btn ${activeSubjectTab === 'tasks' ? 'active' : ''}" data-subtab="tasks">
             📝 ${enUI ? `Case Studies & Exercises (${filteredTasks.length})` : `Übungen & Fallstudien (${filteredTasks.length})`}
           </button>
-          <button class="tab-btn ${activeSubjectTab === 'guide' ? 'active' : ''}" data-subtab="guide">
-            ${
-              guide.tabLabel || guide.tabLabelEn
-                ? esc(enUI && guide.tabLabelEn ? guide.tabLabelEn : guide.tabLabel || guide.tabLabelEn)
-                : `🧭 ${enUI ? 'C1 Reading Strategy & Signal Words' : 'C1 Textknacker-Strategie & Signalwörter'}`
-            }
-          </button>
+          ${
+            scopeExams.length > 0
+              ? `
+                <button class="tab-btn ${activeSubjectTab === 'exams' ? 'active' : ''}" data-subtab="exams">
+                  🎓 ${enUI ? `Exam Simulation (${scopeExams.length})` : `Klassenarbeits-Simulation (${scopeExams.length})`}
+                </button>
+              `
+              : ''
+          }
+          ${
+            guide
+              ? `
+                <button class="tab-btn ${activeSubjectTab === 'guide' ? 'active' : ''}" data-subtab="guide">
+                  ${
+                    guide.tabLabel || guide.tabLabelEn
+                      ? esc(enUI && guide.tabLabelEn ? guide.tabLabelEn : guide.tabLabel || guide.tabLabelEn)
+                      : `🧭 ${enUI ? 'C1 Reading Strategy & Signal Words' : 'C1 Textknacker-Strategie & Signalwörter'}`
+                  }
+                </button>
+              `
+              : ''
+          }
         </div>
       `
-      : '';
+        : '';
 
     const levelButtons = [
       { id: 'all', label: enUI ? 'All' : 'Alle' },
@@ -549,20 +580,29 @@
       { id: 'meister', label: enUI ? '🔴 Master (C1+)' : '🔴 Meister' }
     ];
 
-    const controlBarHtml = `
+    const showDifficultyChips = activeSubjectTab !== 'exams';
+    const controlBarHtml =
+      showDifficultyChips || isWgi
+        ? `
       <div class="subject-control-bar">
-        <div class="subject-control-group">
-          <span class="control-label">${enUI ? 'Difficulty:' : 'Schwierigkeit:'}</span>
-          ${levelButtons
-            .map(
-              (lb) => `
-              <button class="chip ${currentLevel === lb.id ? 'active' : ''}" data-sub-level="${lb.id}">
-                ${lb.label}
-              </button>
+        ${
+          showDifficultyChips
+            ? `
+              <div class="subject-control-group">
+                <span class="control-label">${enUI ? 'Difficulty:' : 'Schwierigkeit:'}</span>
+                ${levelButtons
+                  .map(
+                    (lb) => `
+                    <button class="chip ${currentLevel === lb.id ? 'active' : ''}" data-sub-level="${lb.id}">
+                      ${lb.label}
+                    </button>
+                  `
+                  )
+                  .join('')}
+              </div>
             `
-            )
-            .join('')}
-        </div>
+            : ''
+        }
         ${
           isWgi
             ? `
@@ -579,7 +619,8 @@
             : ''
         }
       </div>
-    `;
+    `
+        : '';
 
     mainEl.innerHTML = `
       <div class="view-header">
@@ -649,6 +690,16 @@
     });
 
     const contentArea = document.getElementById('subjectContentArea');
+
+    if (activeSubjectTab === 'exams' && scopeExams.length > 0 && window.WGIExamEngine) {
+      window.WGIExamEngine.renderExamHub(contentArea, scopeExams, {
+        enUI,
+        scopeLabel: activeChapter
+          ? `${subject.title} · ${activeChapter.title}`
+          : `${subject.title}`
+      });
+      return;
+    }
 
     if (activeSubjectTab === 'guide' && guide) {
       renderContextGuide(contentArea, guide, subjectId, enUI, chapterId);
