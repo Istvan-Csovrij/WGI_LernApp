@@ -5,8 +5,10 @@
 window.WGIData = window.WGIData || {
   subjects: [],
   tasksBySubject: {},
-  guidesBySubject: {}
+  guidesBySubject: {},
+  chaptersBySubject: {}
 };
+window.WGIData.chaptersBySubject = window.WGIData.chaptersBySubject || {};
 
 window.WGIData.subjects = [
   {
@@ -39,10 +41,10 @@ window.WGIData.subjects = [
     shortTitle: 'PVM',
     icon: '💶',
     accent: '#34d399',
-    badge: 'BPE 4 · Aktien (Neu!)',
+    badge: 'Kapitel 1 abgeschlossen',
     priority: false,
-    subtitle: 'BPE 4 Geldanlage in Aktien – nach deinen echten Arbeitsblättern & Buchseiten geordnet',
-    description: 'Komplett in richtiger Reihenfolge: Wesen & Arten der Aktie, Börse/XETRA/Segmente, Meistausführungsprinzip, Kurseinflussfaktoren, Orderzusätze, Fundamental- & Technische Analyse.'
+    subtitle: 'Sauber nach Kapiteln & Zeiträumen getrennt – kein Vermischen alter und neuer Themen',
+    description: 'Jedes Thema liegt in seiner eigenen Kapitel-Kachel (Kapitel 1: Geldanlage in Aktien, 25.11.–30.11.2026 abgeschlossen). Neue Themen erscheinen immer klar getrennt im nächsten Kapitel.'
   },
   {
     id: 'it',

@@ -3,7 +3,8 @@
    100 % auf Basis der echten Arbeitsblätter, Heftaufschriebe & Schulbuchseiten
    (BPE 4 / LPE 5: Geldanlage in Aktien – in exakter logischer Reihenfolge!).
    ========================================================================== */
-window.WGIData = window.WGIData || { subjects: [], tasksBySubject: {}, guidesBySubject: {} };
+window.WGIData = window.WGIData || { subjects: [], tasksBySubject: {}, guidesBySubject: {}, chaptersBySubject: {} };
+window.WGIData.chaptersBySubject = window.WGIData.chaptersBySubject || {};
 
 window.WGIData.guidesBySubject.pvm = {
   hasAudio: false,
@@ -86,6 +87,22 @@ window.WGIData.guidesBySubject.pvm = {
   ],
   ctaLabel: '📝 Jetzt mit Block 1 bis Block 4 gezielt üben →'
 };
+
+window.WGIData.chaptersBySubject.pvm = [
+  {
+    id: 'pvm-k1',
+    number: 1,
+    title: 'Kapitel 1: Geldanlage in Aktien (BPE 4 / LPE 5)',
+    period: '25.11.2026 – 30.11.2026',
+    status: 'completed', // 'active' | 'completed'
+    statusLabel: '✅ Abgeschlossen',
+    icon: '📈',
+    accent: '#34d399',
+    summary:
+      'Aktien & AG (A1.01–A1.03), Börse/XETRA/Segmente (A2.01–A2.02), Kurseinflussfaktoren, Orderzusätze, Fundamentalanalyse (Dividendenrendite, KGV, KCV, Ernst Bartels) & Chartformationen (Buch S. 183–202).',
+    guide: window.WGIData.guidesBySubject.pvm
+  }
+];
 
 window.WGIData.tasksBySubject.pvm = [
   /* ========================================================================
@@ -551,4 +568,4 @@ window.WGIData.tasksBySubject.pvm = [
         'Verwechsle niemals die Neigung der Flagge: Im Aufwärtstrend zeigt die Flagge kurz nach UNTEN (gegen den Trend!), bevor der Kurs wieder nach oben ausbricht – und nicht nach oben!'
     }
   }
-];
+].map((t) => ({ chapterId: 'pvm-k1', ...t }));

@@ -2,14 +2,20 @@
 
 **Live-App:** https://istvan-csovrij.github.io/WGI_LernApp/  
 **GitHub-Repository:** https://github.com/Istvan-Csovrij/WGI_LernApp  
-**Aktuelle Version:** `v12` (Stand: 28.11.2026)  
+**Aktuelle Version:** `v13` (Stand: 30.11.2026)  
 **Zielgruppe:** Klasse 12 (J1), Wirtschaftsgymnasium – Profil Internationale Wirtschaft (WGI), Baden-Württemberg
 
 ---
 
 ## Zuletzt aktualisiert / hinzugefügt (Changelog)
 
-### `v12` – 28.11.2026 (Aktuell)
+### `v13` – 30.11.2026 (Aktuell)
+- **NEU (Kapitel-Kachel-System pro Fach – kein Vermischen alter & neuer Themen!):**
+  - Wiederverwendbare Kapitel-Architektur (`window.WGIData.chaptersBySubject`) in `js/app.js`, `css/style.css` & `data/subjects.js` eingeführt: Jedes Fach kann beliebig viele Kapitel-Kacheln mit **Titel, Zeitraum (`📅`) & Status (`🎯 Aktuelles Thema` vs. `✅ Abgeschlossen / Archiv`)** erhalten.
+  - **Aktuelle Themen vs. Archiv strikt getrennt:** Beim Öffnen eines Faches mit Kapiteln erscheinen zuerst die **Kapitel-Kacheln** – aktuelle Kapitel stehen im Fokus oben, abgeschlossene Kapitel liegen sauber darunter im Archiv (nur bei Bedarf öffnen). Auch im **Schwächen-Radar** werden abgeschlossene Kapitel automatisch ausgeblendet und nur bei Bedarf aufklappbar angezeigt.
+- **PVM Kapitel 1 abgeschlossen (`data/pvm.js`):** Alle 14 offenen Aufgaben (BPE 4 / LPE 5: Geldanlage in Aktien) inkl. Formel-Spickzettel liegen jetzt sauber in der Kachel **`📈 Kapitel 1: Geldanlage in Aktien (BPE 4 / LPE 5)`** mit Zeitraum **`25.11.2026 – 30.11.2026`** und Status **`✅ Abgeschlossen`** – bereit für Kapitel 2, sobald die neuen Themen starten!
+
+### `v12` – 28.11.2026
 - **PVM KOMPLETT NEU (100 % echte Schulmaterialien):** Alle bisherigen Internet-Starteraufgaben in `data/pvm.js` (Anleihen/ETFs/Altersvorsorge) gelöscht und durch **14 strukturierte offene Klausur- & Rechenaufgaben** auf Basis aller 45 hochgeladenen Arbeitsblätter (A1.01–A2.02, Kurseinflussfaktoren 1–2.7, Orderzusätze, Ernst Bartels, Chartformationen), Heftaufschriebe & Schulbuchseiten (**BPE 4 / LPE 5: Geldanlage in Aktien, S. 183–202**) ersetzt – in exakter didaktischer Reihenfolge (**Block 1 bis Block 4**).
 - **NEU (PVM Lern-Reihenfolge & Formel-Spickzettel):** Eigener Reiter **`🗺️ Lern-Reihenfolge & Formel-Spickzettel`** direkt im Fach PVM mit den 4 Lernblöcken, allen Klausurformeln (Free-Float-Marktkapitalisierung, Dividendenrendite, KGV, Cashflow & KCV, Stückaktie, Meistausführungsprinzip) sowie Kurz-Überblick zu Orderzusätzen & Marktsegmenten (`js/app.js` generalisiert).
 - **FEHLER-WARNUNGEN AUS HEFT & BUCH EINGEBAUT:** Konkrete Stolperfallen direkt in den Lösungswegen & Klausurfallen berücksichtigt (u. a. BMW-Dividendenrendite `4,98 %` statt `9,98`, Hightech AG `6.500` & `84.000`, Druckfehler-Warnung auf Schulbuch S. 200 beim inneren Wert, 2-Bankarbeitstage-Abwicklung im Crash).

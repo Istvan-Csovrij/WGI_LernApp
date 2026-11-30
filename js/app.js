@@ -22,6 +22,45 @@
     return [...custom, ...builtIn];
   }
 
+  function getChaptersForSubject(subjectId) {
+    return (window.WGIData.chaptersBySubject && window.WGIData.chaptersBySubject[subjectId]) || [];
+  }
+
+  function getChapter(subjectId, chapterId) {
+    return getChaptersForSubject(subjectId).find((c) => c.id === chapterId) || null;
+  }
+
+  function isTaskInArchivedChapter(subjectId, task) {
+    const chapters = getChaptersForSubject(subjectId);
+    if (!chapters.length || !task || !task.chapterId) return false;
+    const ch = chapters.find((c) => c.id === task.chapterId);
+    return Boolean(ch && ch.status === 'completed');
+  }
+
+  function getTasksForChapter(subjectId, chapterId) {
+    const all = getTasksForSubject(subjectId);
+    const chapters = getChaptersForSubject(subjectId);
+    if (!chapterId) return all;
+    if (chapterId === '__custom__') {
+      const validIds = new Set(chapters.map((c) => c.id));
+      return all.filter((t) => !t.chapterId || !validIds.has(t.chapterId));
+    }
+    return all.filter((t) => t.chapterId === chapterId);
+  }
+
+  function getChapterStats(subjectId, chapterId) {
+    const tasks = getTasksForChapter(subjectId, chapterId);
+    let verstanden = 0;
+    let review = 0;
+    tasks.forEach((t) => {
+      const st = window.WGIStorage.getTaskEntry(t.id).status;
+      if (st === 'verstanden') verstanden++;
+      if (st === 'unsicher' || st === 'nochmal') review++;
+    });
+    const pct = tasks.length ? Math.round((verstanden / tasks.length) * 100) : 0;
+    return { total: tasks.length, verstanden, review, pct };
+  }
+
   function getAllTasks() {
     const out = [];
     window.WGIData.subjects.forEach((sub) => {
@@ -37,7 +76,16 @@
   }
 
   function getSubjectStats(subjectId) {
-    const tasks = getTasksForSubject(subjectId);
+    const chapters = getChaptersForSubject(subjectId);
+    const activeChapters = chapters.filter((c) => c.status !== 'completed');
+    const completedChapters = chapters.filter((c) => c.status === 'completed');
+
+    let tasks = getTasksForSubject(subjectId);
+    if (chapters.length > 0 && activeChapters.length > 0) {
+      const activeIds = new Set(activeChapters.map((c) => c.id));
+      tasks = tasks.filter((t) => activeIds.has(t.chapterId));
+    }
+
     let verstanden = 0;
     let review = 0;
     tasks.forEach((t) => {
@@ -46,7 +94,15 @@
       if (st === 'unsicher' || st === 'nochmal') review++;
     });
     const pct = tasks.length ? Math.round((verstanden / tasks.length) * 100) : 0;
-    return { total: tasks.length, verstanden, review, pct };
+    return {
+      total: tasks.length,
+      verstanden,
+      review,
+      pct,
+      hasChapters: chapters.length > 0,
+      activeChaptersCount: activeChapters.length,
+      completedChaptersCount: completedChapters.length
+    };
   }
 
   function updateFooterStats() {
@@ -120,6 +176,7 @@
 
     const allTasks = getAllTasks();
     const reviewTasks = allTasks.filter((t) => {
+      if (isTaskInArchivedChapter(t.subjectId, t)) return false;
       const e = window.WGIStorage.getTaskEntry(t.id);
       return e.status === 'unsicher' || e.status === 'nochmal' || e.bookmarked;
     });
@@ -132,6 +189,16 @@
     const subjectTilesHtml = window.WGIData.subjects
       .map((sub) => {
         const st = getSubjectStats(sub.id);
+        let metaLeft = `${st.verstanden} / ${st.total} verstanden`;
+        let metaRight = st.review > 0 ? `🟡 ${st.review} wiederholen` : `${st.pct} %`;
+        if (st.hasChapters) {
+          if (st.activeChaptersCount > 0) {
+            metaLeft = `🎯 ${st.activeChaptersCount} aktives Kapitel · ${st.verstanden}/${st.total}`;
+          } else {
+            metaLeft = `✅ ${st.completedChaptersCount} Kapitel abgeschlossen`;
+            metaRight = `${st.verstanden} / ${st.total} verstanden`;
+          }
+        }
         return `
           <button class="subject-tile" style="--tile-accent: ${sub.accent}" data-open-subject="${sub.id}">
             <div class="tile-top">
@@ -141,8 +208,8 @@
             <h3>${esc(sub.title)}</h3>
             <p class="tile-desc">${esc(sub.description)}</p>
             <div class="tile-meta">
-              <span>${st.verstanden} / ${st.total} verstanden</span>
-              <span>${st.review > 0 ? `🟡 ${st.review} wiederholen` : `${st.pct} %`}</span>
+              <span>${metaLeft}</span>
+              <span>${metaRight}</span>
             </div>
             <div class="progress-track">
               <div class="progress-fill" style="width: ${st.pct}%"></div>
@@ -227,25 +294,36 @@
   }
 
   /* ========================================================================
-     2. SUBJECT VIEW (Task Workspace + WGI Context Guide Tab)
+     2. SUBJECT VIEW (Chapter Tiles Overview + Chapter/Subject Workspace)
      ======================================================================== */
-  function openSubject(subjectId, tab = 'tasks', taskIdToSelect = null) {
-    currentView = { type: 'subject', subjectId };
+  function openSubject(subjectId, tab = 'tasks', taskIdToSelect = null, chapterId = null) {
+    const chapters = getChaptersForSubject(subjectId);
+    let resolvedChapterId = chapters.length > 0 ? chapterId : null;
+
+    if (chapters.length > 0 && taskIdToSelect && !resolvedChapterId) {
+      const foundTask = getTasksForSubject(subjectId).find((t) => t.id === taskIdToSelect);
+      if (foundTask) {
+        const validIds = new Set(chapters.map((c) => c.id));
+        resolvedChapterId = foundTask.chapterId && validIds.has(foundTask.chapterId) ? foundTask.chapterId : '__custom__';
+      }
+    }
+
+    currentView = { type: 'subject', subjectId, chapterId: resolvedChapterId };
     activeSubjectTab = tab;
     activeTopicFilter = 'all';
     activeTaskIndex = 0;
 
     if (taskIdToSelect) {
-      const filtered = getFilteredTasksForSubject(subjectId);
+      const filtered = getFilteredTasksForSubject(subjectId, resolvedChapterId);
       const foundIdx = filtered.findIndex((t) => t.id === taskIdToSelect);
       if (foundIdx >= 0) activeTaskIndex = foundIdx;
     }
     render();
   }
 
-  function getFilteredTasksForSubject(subjectId) {
+  function getFilteredTasksForSubject(subjectId, chapterId = null) {
     const level = window.WGIStorage.getState().level || 'all';
-    const tasks = getTasksForSubject(subjectId);
+    const tasks = chapterId ? getTasksForChapter(subjectId, chapterId) : getTasksForSubject(subjectId);
     return tasks.filter((t) => {
       const matchLevel = level === 'all' || t.level === level;
       const matchTopic = activeTopicFilter === 'all' || t.topic === activeTopicFilter;
@@ -253,12 +331,154 @@
     });
   }
 
-  function renderSubjectView(subjectId) {
+  function renderChapterOverview(subjectId, chapters) {
+    const subject = getSubject(subjectId);
+    if (!subject) return renderHome();
+
+    const activeChapters = chapters.filter((c) => c.status !== 'completed');
+    const completedChapters = chapters.filter((c) => c.status === 'completed');
+    const validIds = new Set(chapters.map((c) => c.id));
+    const unassignedCustom = getTasksForSubject(subjectId).filter((t) => !t.chapterId || !validIds.has(t.chapterId));
+
+    const renderChapterCard = (ch) => {
+      const st = getChapterStats(subjectId, ch.id);
+      const isCompleted = ch.status === 'completed';
+      const statusText = ch.statusLabel || (isCompleted ? '✅ Abgeschlossen' : '🎯 Aktuelles Thema');
+      return `
+        <button
+          class="chapter-tile ${isCompleted ? 'chapter-completed' : 'chapter-active'}"
+          style="--tile-accent: ${ch.accent || subject.accent}"
+          data-open-chapter="${esc(ch.id)}"
+        >
+          <div class="chapter-tile-badges">
+            <span class="chapter-status-pill ${isCompleted ? 'completed' : 'active'}">${esc(statusText)}</span>
+            ${ch.period ? `<span class="chapter-period-pill">📅 ${esc(ch.period)}</span>` : ''}
+          </div>
+          <h3>${ch.icon ? `${ch.icon} ` : ''}${esc(ch.title)}</h3>
+          <p class="tile-desc">${esc(ch.summary || '')}</p>
+          <div class="tile-meta">
+            <span>${st.total} Aufgaben${ch.guide ? ' · 🗺️ Spickzettel' : ''}</span>
+            <span>${st.verstanden} / ${st.total} verstanden (${st.pct} %)</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width: ${st.pct}%"></div>
+          </div>
+          <div class="chapter-cta">
+            ${isCompleted ? 'Bei Bedarf zum Wiederholen öffnen →' : 'Jetzt gezielt für dieses Kapitel lernen →'}
+          </div>
+        </button>
+      `;
+    };
+
+    const customTileHtml =
+      unassignedCustom.length > 0
+        ? (() => {
+            const st = getChapterStats(subjectId, '__custom__');
+            return `
+              <button class="chapter-tile chapter-active" style="--tile-accent: var(--purple)" data-open-chapter="__custom__">
+                <div class="chapter-tile-badges">
+                  <span class="chapter-status-pill active">✨ Eigene Aufgaben</span>
+                </div>
+                <h3>Selbst erstellte Aufgaben (${esc(subject.shortTitle)})</h3>
+                <p class="tile-desc">Über den Foto- oder Text-Generator erstellte Aufgaben ohne Kapitel-Zuordnung.</p>
+                <div class="tile-meta">
+                  <span>${st.total} Aufgaben</span>
+                  <span>${st.verstanden} / ${st.total} verstanden</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" style="width: ${st.pct}%"></div>
+                </div>
+                <div class="chapter-cta">Öffnen →</div>
+              </button>
+            `;
+          })()
+        : '';
+
+    mainEl.innerHTML = `
+      <div class="view-header">
+        <div class="view-title-group">
+          <span style="font-size:2rem;">${subject.icon}</span>
+          <div>
+            <h1>${esc(subject.title)}</h1>
+            <p>${esc(subject.subtitle)}</p>
+          </div>
+        </div>
+        <div class="form-row-inline">
+          <button class="btn btn-primary btn-sm" id="btnOpenGenInSubject">📸 + Aus Foto / Text</button>
+          <button class="btn btn-secondary btn-sm" id="btnBackHome">← Alle Hauptkacheln</button>
+        </div>
+      </div>
+
+      ${
+        activeChapters.length > 0
+          ? `
+            <div class="chapter-section-title">
+              <h2>🎯 Aktuelles Kapitel – Fokus zum Lernen</h2>
+              <span>Immer nur das aktuelle Thema – alte Kapitel werden nicht hineingemischt</span>
+            </div>
+            <section class="chapter-grid">
+              ${activeChapters.map(renderChapterCard).join('')}
+              ${customTileHtml}
+            </section>
+          `
+          : `
+            <div class="info-card" style="margin-bottom:18px; border-left:4px solid var(--green);">
+              <h3>✅ Bisheriges Thema abgeschlossen – bereit für das nächste Kapitel!</h3>
+              <p style="margin:0; color:var(--text-soft);">
+                Du konzentrierst dich immer nur auf das <strong>aktuelle Thema</strong>, statt alte und neue Fragen durcheinander zu mischen.
+                Sobald die neuen Themen starten, legen wir hier <strong>Kapitel ${chapters.length + 1}</strong> als neue Fokus-Kachel an – deine abgeschlossenen Kapitel bleiben unten sauber archiviert, falls du sie später noch einmal brauchst.
+              </p>
+            </div>
+            ${customTileHtml ? `<section class="chapter-grid" style="margin-bottom:18px;">${customTileHtml}</section>` : ''}
+          `
+      }
+
+      ${
+        completedChapters.length > 0
+          ? `
+            <div class="chapter-section-title">
+              <h2>📦 Abgeschlossene Kapitel (Archiv)</h2>
+              <span>Bereits bearbeitet / geschrieben – erst wieder öffnen, wenn es nötig ist</span>
+            </div>
+            <section class="chapter-grid">
+              ${completedChapters.map(renderChapterCard).join('')}
+            </section>
+          `
+          : ''
+      }
+    `;
+
+    document.getElementById('btnOpenGenInSubject').addEventListener('click', () => {
+      if (window.WGIApp.openGeneratorModal) window.WGIApp.openGeneratorModal(subjectId);
+    });
+
+    document.getElementById('btnBackHome').addEventListener('click', () => {
+      currentView = { type: 'home' };
+      render();
+    });
+
+    mainEl.querySelectorAll('[data-open-chapter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const chId = btn.getAttribute('data-open-chapter');
+        openSubject(subjectId, 'tasks', null, chId);
+      });
+    });
+  }
+
+  function renderSubjectView(subjectId, chapterId = null) {
     hideGlossaryPopover();
     window.WGISpeech.stop();
 
     const subject = getSubject(subjectId);
     if (!subject) return renderHome();
+
+    const chapters = getChaptersForSubject(subjectId);
+    if (chapters.length > 0 && !chapterId) {
+      renderChapterOverview(subjectId, chapters);
+      return;
+    }
+
+    const activeChapter = chapterId && chapterId !== '__custom__' ? getChapter(subjectId, chapterId) : null;
 
     const st = window.WGIStorage.getState();
     const isWgi = subjectId === 'wgi';
@@ -266,10 +486,10 @@
     const enUI = isWgi && !wgiHelpDe;
     const currentLevel = st.level || 'all';
 
-    const allSubTasks = getTasksForSubject(subjectId);
-    const guide = window.WGIData.guidesBySubject[subjectId];
+    const allSubTasks = chapterId ? getTasksForChapter(subjectId, chapterId) : getTasksForSubject(subjectId);
+    const guide = activeChapter ? activeChapter.guide || null : chapterId === '__custom__' ? null : window.WGIData.guidesBySubject[subjectId];
     const topics = ['all', ...Array.from(new Set(allSubTasks.map((t) => t.topic)))];
-    const filteredTasks = getFilteredTasksForSubject(subjectId);
+    const filteredTasks = getFilteredTasksForSubject(subjectId, chapterId);
 
     if (activeTaskIndex >= filteredTasks.length) activeTaskIndex = 0;
 
@@ -277,11 +497,33 @@
       const next = !window.WGIStorage.getState().wgiHelpDe;
       window.WGIStorage.update({ wgiHelpDe: next });
       showToast(next ? '🇩🇪 Deutsche Hilfe eingeblendet' : '🇬🇧 English-Only Mode active (C1)');
-      renderSubjectView(subjectId);
+      renderSubjectView(subjectId, chapterId);
     };
 
-    const headerTitle = enUI && subject.titleEn ? subject.titleEn : subject.title;
-    const headerSubtitle = enUI && subject.subtitleEn ? subject.subtitleEn : subject.subtitle;
+    const headerTitle = activeChapter
+      ? activeChapter.title
+      : chapterId === '__custom__'
+      ? `✨ Eigene Aufgaben (${subject.shortTitle})`
+      : enUI && subject.titleEn
+      ? subject.titleEn
+      : subject.title;
+    const headerSubtitle = activeChapter
+      ? `${subject.title} · Nur Aufgaben aus diesem Kapitel`
+      : enUI && subject.subtitleEn
+      ? subject.subtitleEn
+      : subject.subtitle;
+    const headerIcon = activeChapter && activeChapter.icon ? activeChapter.icon : subject.icon;
+
+    const chapterMetaHtml = activeChapter
+      ? `
+        <div class="chapter-context-bar">
+          <span class="chapter-status-pill ${activeChapter.status === 'completed' ? 'completed' : 'active'}">
+            ${esc(activeChapter.statusLabel || (activeChapter.status === 'completed' ? '✅ Abgeschlossen' : '🎯 Aktuelles Thema'))}
+          </span>
+          ${activeChapter.period ? `<span class="chapter-period-pill">📅 ${esc(activeChapter.period)}</span>` : ''}
+        </div>
+      `
+      : '';
 
     const tabsHtml = guide
       ? `
@@ -342,18 +584,24 @@
     mainEl.innerHTML = `
       <div class="view-header">
         <div class="view-title-group">
-          <span style="font-size:2rem;">${subject.icon}</span>
+          <span style="font-size:2rem;">${headerIcon}</span>
           <div>
             <h1>${esc(headerTitle)}</h1>
             <p>${esc(headerSubtitle)}</p>
+            ${chapterMetaHtml}
           </div>
         </div>
         <div class="form-row-inline">
           <button class="btn btn-primary btn-sm" id="btnOpenGenInSubject">
             📸 ${enUI ? '+ From Photo / Text' : '+ Aus Foto / Text'}
           </button>
-          <button class="btn btn-secondary btn-sm" id="btnBackHome">
-            ← ${enUI ? 'All Subjects' : 'Alle Hauptkacheln'}
+          ${
+            chapterId
+              ? `<button class="btn btn-secondary btn-sm" id="btnBackChapters">← Alle Kapitel (${esc(subject.shortTitle)})</button>`
+              : ''
+          }
+          <button class="btn ${chapterId ? 'btn-ghost' : 'btn-secondary'} btn-sm" id="btnBackHome">
+            ${chapterId ? '🏠 Startseite' : `← ${enUI ? 'All Subjects' : 'Alle Hauptkacheln'}`}
           </button>
         </div>
       </div>
@@ -363,8 +611,15 @@
     `;
 
     document.getElementById('btnOpenGenInSubject').addEventListener('click', () => {
-      if (window.WGIApp.openGeneratorModal) window.WGIApp.openGeneratorModal(subjectId);
+      if (window.WGIApp.openGeneratorModal) window.WGIApp.openGeneratorModal(subjectId, chapterId);
     });
+
+    const backChaptersBtn = document.getElementById('btnBackChapters');
+    if (backChaptersBtn) {
+      backChaptersBtn.addEventListener('click', () => {
+        openSubject(subjectId, 'tasks', null, null);
+      });
+    }
 
     document.getElementById('btnBackHome').addEventListener('click', () => {
       currentView = { type: 'home' };
@@ -377,7 +632,7 @@
         window.WGIStorage.update({ level: lvl });
         activeTaskIndex = 0;
         syncGlobalControls();
-        renderSubjectView(subjectId);
+        renderSubjectView(subjectId, chapterId);
       });
     });
 
@@ -389,14 +644,14 @@
     mainEl.querySelectorAll('[data-subtab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         activeSubjectTab = btn.getAttribute('data-subtab');
-        renderSubjectView(subjectId);
+        renderSubjectView(subjectId, chapterId);
       });
     });
 
     const contentArea = document.getElementById('subjectContentArea');
 
     if (activeSubjectTab === 'guide' && guide) {
-      renderContextGuide(contentArea, guide, subjectId, enUI);
+      renderContextGuide(contentArea, guide, subjectId, enUI, chapterId);
       return;
     }
 
@@ -474,7 +729,7 @@
       chip.addEventListener('click', () => {
         activeTopicFilter = chip.getAttribute('data-topic');
         activeTaskIndex = 0;
-        renderSubjectView(subjectId);
+        renderSubjectView(subjectId, chapterId);
       });
     });
 
@@ -484,7 +739,7 @@
         activeTopicFilter = 'all';
         window.WGIStorage.update({ level: 'all' });
         syncGlobalControls();
-        renderSubjectView(subjectId);
+        renderSubjectView(subjectId, chapterId);
       });
     }
 
@@ -492,7 +747,7 @@
       contentArea.querySelectorAll('[data-task-idx]').forEach((btn) => {
         btn.addEventListener('click', () => {
           activeTaskIndex = Number(btn.getAttribute('data-task-idx'));
-          renderSubjectView(subjectId);
+          renderSubjectView(subjectId, chapterId);
         });
       });
 
@@ -507,7 +762,7 @@
           window.WGIStorage.deleteCustomTask(subjectId, taskId);
           activeTaskIndex = 0;
           updateFooterStats();
-          renderSubjectView(subjectId);
+          renderSubjectView(subjectId, chapterId);
           showToast(enUI ? 'Custom task deleted.' : 'Eigene Aufgabe gelöscht.');
         },
         hasPrev: activeTaskIndex > 0,
@@ -515,13 +770,13 @@
         onPrev: () => {
           if (activeTaskIndex > 0) {
             activeTaskIndex--;
-            renderSubjectView(subjectId);
+            renderSubjectView(subjectId, chapterId);
           }
         },
         onNext: () => {
           if (activeTaskIndex < filteredTasks.length - 1) {
             activeTaskIndex++;
-            renderSubjectView(subjectId);
+            renderSubjectView(subjectId, chapterId);
           }
         },
         onStatusChange: () => {
@@ -550,7 +805,7 @@
   /* ========================================================================
      Subject Strategy / Formula / C1 Context Guide (WGI, PVM & future subjects)
      ======================================================================== */
-  function renderContextGuide(container, guide, subjectId, enUI) {
+  function renderContextGuide(container, guide, subjectId, enUI, chapterId = null) {
     const pick = (enVal, deVal) => (enUI ? enVal || deVal || '' : deVal || enVal || '');
     const allowAudio = guide.hasAudio !== false;
     const tableTitle =
@@ -673,7 +928,7 @@
 
     document.getElementById('btnGuideToTasks').addEventListener('click', () => {
       activeSubjectTab = 'tasks';
-      renderSubjectView(subjectId);
+      renderSubjectView(subjectId, chapterId);
     });
   }
 
@@ -1075,6 +1330,29 @@
       const e = window.WGIStorage.getTaskEntry(t.id);
       return e.status === 'nochmal' || e.status === 'unsicher' || e.bookmarked;
     });
+    const activeReviewItems = reviewItems.filter((t) => !isTaskInArchivedChapter(t.subjectId, t));
+    const archivedReviewItems = reviewItems.filter((t) => isTaskInArchivedChapter(t.subjectId, t));
+
+    const renderReviewCard = (t) => {
+      const e = window.WGIStorage.getTaskEntry(t.id);
+      const lvl = window.WGIEngine.LEVEL_META[t.level] || window.WGIEngine.LEVEL_META.schulniveau;
+      const ch = t.chapterId ? getChapter(t.subjectId, t.chapterId) : null;
+      return `
+        <div class="info-card" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="badges-row">
+            <span class="badge">${t.subjectIcon} ${esc(t.subjectTitle)}</span>
+            ${ch ? `<span class="badge">K${ch.number}</span>` : ''}
+            <span class="badge ${lvl.cls}">${lvl.label}</span>
+            ${e.bookmarked ? '<span class="badge">⭐ Gemerkt</span>' : ''}
+          </div>
+          <h3 style="margin:0;">${esc(t.title)}</h3>
+          <p class="muted-text" style="margin:0; flex:1;">${esc(t.topic)}</p>
+          <button class="btn btn-primary btn-sm" data-open-review-sub="${t.subjectId}" data-open-review-id="${t.id}">
+            Gezielt wiederholen →
+          </button>
+        </div>
+      `;
+    };
 
     mainEl.innerHTML = `
       <div class="view-header">
@@ -1082,44 +1360,40 @@
           <span style="font-size:2rem;">🎯</span>
           <div>
             <h1>Schwächen-Radar & Merkliste</h1>
-            <p>Hier landen automatisch alle Aufgaben mit „Unsicher“, „Nochmal“ oder ⭐ Stern.</p>
+            <p>Zeigt fokussiert deine offenen Wiederholungen aus aktuellen Themen – abgeschlossene Kapitel bleiben getrennt im Archiv.</p>
           </div>
         </div>
         <button class="btn btn-secondary btn-sm" id="btnBackHome">← Alle Hauptkacheln</button>
       </div>
       ${
-        reviewItems.length === 0
+        activeReviewItems.length === 0
           ? `
             <div class="info-card">
-              <h3>Alles sauber! Noch keine offenen Wiederholungen 🎉</h3>
+              <h3>Alles sauber bei den aktuellen Themen! 🎉</h3>
               <p class="muted-text">Sobald du beim Üben eine Aufgabe als 🟡 Unsicher, 🔴 Nochmal oder ⭐ Gemerkt markierst, erscheint sie gezielt hier.</p>
               <button class="btn btn-primary btn-sm" id="btnGoWgi">🌍 Mit Internationale Wirtschaft starten</button>
             </div>
           `
           : `
             <div class="card-grid">
-              ${reviewItems
-                .map((t) => {
-                  const e = window.WGIStorage.getTaskEntry(t.id);
-                  const lvl = window.WGIEngine.LEVEL_META[t.level] || window.WGIEngine.LEVEL_META.schulniveau;
-                  return `
-                    <div class="info-card" style="display:flex; flex-direction:column; gap:10px;">
-                      <div class="badges-row">
-                        <span class="badge">${t.subjectIcon} ${esc(t.subjectTitle)}</span>
-                        <span class="badge ${lvl.cls}">${lvl.label}</span>
-                        ${e.bookmarked ? '<span class="badge">⭐ Gemerkt</span>' : ''}
-                      </div>
-                      <h3 style="margin:0;">${esc(t.title)}</h3>
-                      <p class="muted-text" style="margin:0; flex:1;">${esc(t.topic)}</p>
-                      <button class="btn btn-primary btn-sm" data-open-review-sub="${t.subjectId}" data-open-review-id="${t.id}">
-                        Gezielt wiederholen →
-                      </button>
-                    </div>
-                  `;
-                })
-                .join('')}
+              ${activeReviewItems.map(renderReviewCard).join('')}
             </div>
           `
+      }
+      ${
+        archivedReviewItems.length > 0
+          ? `
+            <details class="archived-review-details">
+              <summary>
+                <span>📦 Aus abgeschlossenen Kapiteln (${archivedReviewItems.length}) – nur bei Bedarf wiederholen</span>
+                <span class="muted-text" style="font-size:0.82rem;">Aufklappen ▾</span>
+              </summary>
+              <div class="card-grid">
+                ${archivedReviewItems.map(renderReviewCard).join('')}
+              </div>
+            </details>
+          `
+          : ''
       }
     `;
 
@@ -1447,6 +1721,17 @@
 
     let selectedPhotoBase64 = '';
     let selectedPhotoMime = 'image/jpeg';
+    let targetChapterForGen = null;
+
+    function resolveChapterIdForNewTask(subjectId) {
+      const chapters = getChaptersForSubject(subjectId);
+      if (!chapters.length) return null;
+      if (targetChapterForGen && chapters.some((c) => c.id === targetChapterForGen)) {
+        return targetChapterForGen;
+      }
+      const active = chapters.find((c) => c.status !== 'completed');
+      return active ? active.id : null;
+    }
 
     function compressImageFile(file) {
       return new Promise((resolve, reject) => {
@@ -1491,7 +1776,8 @@
       manSubjectSelect.innerHTML = opts;
     }
 
-    function openGeneratorModal(defaultSubId = 'wgi') {
+    function openGeneratorModal(defaultSubId = 'wgi', chapterId = null) {
+      targetChapterForGen = chapterId && chapterId !== '__custom__' ? chapterId : null;
       populateGenSubjects(defaultSubId);
       genErrorText.textContent = '';
       genStatusText.textContent = '';
@@ -1572,7 +1858,11 @@
           imageBase64: selectedPhotoBase64,
           imageMimeType: selectedPhotoMime
         });
-        window.WGIStorage.addCustomTasks(subjectId, created);
+        const resolvedCh = resolveChapterIdForNewTask(subjectId);
+        const createdWithChapter = resolvedCh
+          ? created.map((t) => ({ ...t, chapterId: resolvedCh }))
+          : created;
+        const addedAi = window.WGIStorage.addCustomTasks(subjectId, createdWithChapter);
         // Reset inputs cleanly
         selectedPhotoBase64 = '';
         genPhotoInput.value = '';
@@ -1583,8 +1873,8 @@
         // Jump straight into the newly generated task!
         window.WGIStorage.update({ level: 'all' });
         syncGlobalControls();
-        openSubject(subjectId, 'tasks', created[0].id);
-        showToast(`✨ ${created.length} neue offene Aufgaben erstellt & automatisch gespeichert!`);
+        openSubject(subjectId, 'tasks', addedAi[0].id);
+        showToast(`✨ ${addedAi.length} neue offene Aufgaben erstellt & automatisch gespeichert!`);
       } catch (err) {
         genErrorText.textContent = '⚠️ ' + (err.message || 'Aufgaben konnten nicht erstellt werden.');
       } finally {
@@ -1604,6 +1894,7 @@
       if (!title || !prompt || !shortAnswer) return;
 
       const isWgi = subjectId === 'wgi';
+      const resolvedCh = resolveChapterIdForNewTask(subjectId);
       const newTask = {
         level,
         topic: topic || 'Eigene Aufgabe',
@@ -1611,6 +1902,7 @@
         operator: isWgi ? 'Analyze & Explain' : 'Erklären & Lösen Sie',
         title,
         prompt,
+        ...(resolvedCh ? { chapterId: resolvedCh } : {}),
         ...(isWgi ? { bilingual: true, cefr: level === 'meister' ? 'C1+' : 'C1', titleDe: title, promptDe: prompt } : {}),
         solution: {
           shortAnswer,
@@ -1637,7 +1929,7 @@
   function render() {
     updateFooterStats();
     if (currentView.type === 'subject') {
-      renderSubjectView(currentView.subjectId);
+      renderSubjectView(currentView.subjectId, currentView.chapterId || null);
     } else if (currentView.type === 'plan') {
       renderPlanView();
     } else if (currentView.type === 'review') {
